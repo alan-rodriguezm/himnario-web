@@ -38,7 +38,7 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
         </button>
 
         <label htmlFor="hymn-number" className="sr-only">
-          Seleccionar número de himnía
+          Seleccionar número de himno
         </label>
         <select
           id="hymn-number"

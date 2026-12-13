@@ -7,7 +7,8 @@ Sitio web que funciona como himnario digital: carga el archivo ChordPro `himnari
 - Carga y parseo del archivo `himnario.cho` (formato ChordPro) en el cliente.
 - Muestra número, título, tono, letra y acordes alineados de cada himno.
 - Navegación por número (1–269) con selector y botones anterior/siguiente.
-- Búsqueda por título (insensible a mayúsculas y acentos).
+- Búsqueda por título o número (título insensible a mayúsculas y acentos).
+- Transposición de tonalidad por semitonos con botones subir/bajar y "Restablecer", conservando la alineación de los acordes.
 - Manejo de errores: archivo inválido y número de himno inválido (resaltado + "Reportar problema").
 - Interfaz responsive (mobile-first) y accesible (WCAG AA: landmarks, `aria`, foco visible, contraste).
 - Exportación estática: se ejecuta sin servidor de aplicación.
@@ -41,7 +42,7 @@ npm install
 | `npm run start`     | Inicia Next.js en modo producción (tras `build`)                  |
 | `npm run typecheck` | Verificación de tipos (`tsc --noEmit`)                             |
 | `npm run lint`      | ESLint (`next lint`)                                               |
-| `npm test`          | Test de humo del parser sobre el `.cho` real (269 himnos)          |
+| `npm test`          | Test de humo del parser + pruebas de transposición sobre el `.cho` real |
 
 ## Estructura del proyecto
 
@@ -52,20 +53,23 @@ app/
 └── globals.css       # Directivas de Tailwind
 
 components/
-├── HymnApp.tsx       # Orquestador cliente: carga .cho y estado
-├── HymnDisplay.tsx   # Render de himno (número, título, letras, acordes)
-├── HymnNavigator.tsx # Navegación por número
-└── HymnSearch.tsx    # Búsqueda por título
+├── HymnApp.tsx           # Orquestador cliente: carga .cho y estado
+├── HymnDisplay.tsx       # Render de himno (número, título, letras, acordes)
+├── HymnNavigator.tsx     # Navegación por número
+├── HymnSearch.tsx        # Búsqueda por título
+└── TransposeControls.tsx # Botones de tonalidad (subir/bajar/restablecer)
 
 lib/
-├── parser.ts         # Parser ChordPro en TypeScript
-└── types.ts          # Tipos Hymn / Catalog / Segment
+├── parser.ts         # Parser ChordPro en TypeScript (acordes con columna)
+├── transpose.ts      # Transposición de notas, acordes y claves
+└── types.ts          # Tipos Hymn / Catalog / Segment / PositionedChord
 
 public/chodpro/
 └── himnario.cho      # Fuente única de verdad (269 himnos)
 
 scripts/
-└── smoke-test.ts     # Test de humo del parser
+├── smoke-test.ts     # Test de humo del parser
+└── transpose-test.ts # Pruebas unitarias de transposición
 ```
 
 ## Fuente de datos
@@ -73,6 +77,18 @@ scripts/
 El catálogo se sirve desde `public/chodpro/himnario.cho` y se parsea en el navegador. Cada himno inicia con la directiva `{number: N}` e incluye `{title: ...}`, `{key: ...}` y bloques `{start_of_chorus}` / `{end_of_chorus}`. Los acordes se escriben en su propia línea, encima de la línea de letra.
 
 No se usa JSON ni base de datos en tiempo de ejecución.
+
+## Transposición de tonalidad
+
+Cada himno muestra su tonalidad inicial (tomada de `{key: ...}`). Los controles permiten:
+
+- **Subir / Bajar** la tonalidad un semitono por acción.
+- **Restablecer** la tonalidad original en un solo paso (deshabilitado cuando ya estás en el original).
+- Rango **sin límite**: el cifrado cicla por las 12 notas; tras 12 pasos el cifrado coincide con el original.
+- La ortografía conserva la preferencia del acorde original (bemoles si los tenía; si no, sostenidos).
+- Los acordes mantienen su calidad/sufijo (menor, séptima, sus4, bajo alterno, etc.) y su **alineación** sobre la letra.
+- La transposición es por himno y se reinicia al navegar; si un himno no declara tonalidad, se muestra `Desconocida` con el desplazamiento aplicado.
+- Controles accesibles: iconos de flecha decorativos con nombre accesible y foco visible.
 
 ## Despliegue
 
@@ -100,3 +116,7 @@ La especificación, plan, tareas y modelo de datos del proyecto están en:
 - `specs/001-himnario-digital/tasks.md`
 - `specs/001-himnario-digital/data-model.md`
 - `specs/001-himnario-digital/quickstart.md`
+- `specs/002-transpose-hymn-key/spec.md`
+- `specs/002-transpose-hymn-key/plan.md`
+- `specs/002-transpose-hymn-key/data-model.md`
+- `specs/002-transpose-hymn-key/quickstart.md`

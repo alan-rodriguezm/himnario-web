@@ -7,10 +7,16 @@ export type SegmentType =
 
 export type Part = "verse" | "chorus";
 
+export interface PositionedChord {
+  text: string;
+  column: number;
+}
+
 export interface Segment {
   type: SegmentType;
   text: string;
   part: Part;
+  chords?: PositionedChord[];
 }
 
 export interface Hymn {

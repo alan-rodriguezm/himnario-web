@@ -17,6 +17,16 @@ export default function HymnApp() {
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [errorHint, setErrorHint] = useState<string>("");
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
+  const [offset, setOffset] = useState(0);
+
+  const selectHymn = (number: number): void => {
+    setSelectedNumber(number);
+    setOffset(0);
+  };
+
+  const handleUp = (): void => setOffset((current) => current + 1);
+  const handleDown = (): void => setOffset((current) => current - 1);
+  const handleReset = (): void => setOffset(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,7 +42,7 @@ export default function HymnApp() {
         const text = await response.text();
         const parsed = parseCatalog(text, "chodpro/himnario.cho");
         if (parsed.hymns.length === 0) {
-          throw new Error("El archivo no contiene himnías válidas.");
+          throw new Error("El archivo no contiene himnos válidos.");
         }
         if (cancelled) return;
         setCatalog(parsed);
@@ -71,18 +81,18 @@ export default function HymnApp() {
       chords: [],
       segments: [],
       valid: false,
-      issues: [`Número de himnía inválido: ${selectedNumber}`],
+      issues: [`Número de himno inválido: ${selectedNumber}`],
     };
   }
 
   return (
     <div className="space-y-4">
-      <HymnSearch hymns={catalog?.hymns ?? []} onSelect={setSelectedNumber} />
+      <HymnSearch hymns={catalog?.hymns ?? []} onSelect={selectHymn} />
 
       <HymnNavigator
         hymns={catalog?.hymns ?? []}
         value={selectedNumber}
-        onNavigate={setSelectedNumber}
+        onNavigate={selectHymn}
       />
 
       {status === "error" && (
@@ -95,7 +105,7 @@ export default function HymnApp() {
 
       <p className="text-sm text-slate-600" role="status" aria-live="polite">
         {status === "ready" && catalog
-          ? `${catalog.totalHymns} himnías cargadas desde ${catalog.sourceFile}`
+          ? `${catalog.totalHymns} himnos cargados desde ${catalog.sourceFile}`
           : status === "loading"
             ? "Cargando himnario…"
             : "Error al cargar el catálogo"}
@@ -106,7 +116,13 @@ export default function HymnApp() {
           Cargando himnario…
         </section>
       ) : (
-        <HymnDisplay hymn={view} />
+        <HymnDisplay
+          hymn={view}
+          offset={offset}
+          onUp={handleUp}
+          onDown={handleDown}
+          onReset={handleReset}
+        />
       )}
     </div>
   );

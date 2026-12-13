@@ -1,4 +1,4 @@
-import type { Catalog, Hymn, Part, Segment } from "./types";
+import type { Catalog, Hymn, Part, PositionedChord, Segment } from "./types";
 
 const MIN_HYMN_NUMBER = 1;
 const MAX_HYMN_NUMBER = 269;
@@ -20,6 +20,16 @@ interface HymnBlock {
 
 function isChordToken(token: string): boolean {
   return CHORD_TOKEN_RE.test(token);
+}
+
+function positionChords(raw: string): PositionedChord[] {
+  const positioned: PositionedChord[] = [];
+  const tokenRe = /\S+/g;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRe.exec(raw)) !== null) {
+    positioned.push({ text: match[0], column: match.index });
+  }
+  return positioned;
 }
 
 export function isChordLine(line: string): boolean {
@@ -83,11 +93,16 @@ function parseBody(bodyLines: string[]): Segment[] {
       continue;
     }
 
-    segments.push({
-      type: isChordLine(raw) ? "chord" : "lyric",
+    const isChord = isChordLine(raw);
+    const segment: Segment = {
+      type: isChord ? "chord" : "lyric",
       text: raw.replace(/\s+$/, ""),
       part,
-    });
+    };
+    if (isChord) {
+      segment.chords = positionChords(raw);
+    }
+    segments.push(segment);
   }
 
   return segments;
@@ -134,14 +149,14 @@ function validateHymn(hymn: Hymn): Hymn {
   const issues: string[] = [];
 
   if (hymn.number === null || Number.isNaN(hymn.number)) {
-    issues.push("Número de himnía inválido: " + String(hymn.number ?? "desconocido"));
+    issues.push("Número de himno inválido: " + String(hymn.number ?? "desconocido"));
   } else if (hymn.number < MIN_HYMN_NUMBER || hymn.number > MAX_HYMN_NUMBER) {
-    issues.push("Número de himnía inválido: " + String(hymn.number));
+    issues.push("Número de himno inválido: " + String(hymn.number));
   }
 
-  if (!hymn.title) issues.push("Título de himnía ausente");
+  if (!hymn.title) issues.push("Título de himno ausente");
   if (!hymn.lyrics && !hymn.segments.some((s) => s.type === "chord")) {
-    issues.push("Letra de himnía ausente");
+    issues.push("Letra de himno ausente");
   }
 
   hymn.issues = issues;
@@ -163,7 +178,7 @@ export function parseCatalog(
     if (seen.has(hymn.number)) {
       duplicates.push(hymn.number);
       hymn.valid = false;
-      hymn.issues.push("Número de himnía inválido (duplicado): " + String(hymn.number));
+      hymn.issues.push("Número de himno inválido (duplicado): " + String(hymn.number));
     } else {
       seen.set(hymn.number, hymn);
     }

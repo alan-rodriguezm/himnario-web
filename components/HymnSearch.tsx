@@ -22,8 +22,14 @@ export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
   const matches = useMemo(() => {
     const q = normalize(query);
     if (!q) return [];
+    const numeric = /^\d+$/.test(q);
     return hymns
-      .filter((h) => normalize(h.title).includes(q))
+      .filter((h) => {
+        const numberText = h.number !== null ? String(h.number) : "";
+        const byNumber = numeric && numberText.startsWith(q);
+        const byTitle = normalize(h.title).includes(q);
+        return byNumber || byTitle;
+      })
       .sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
   }, [hymns, query]);
 
@@ -35,16 +41,16 @@ export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
       aria-labelledby="search-heading"
     >
       <h2 id="search-heading" className="mb-3 text-lg font-semibold">
-        Buscar himnía
+        Buscar
       </h2>
       <label htmlFor="hymn-search" className="sr-only">
-        Buscar himnía por título
+        Buscar himno por título o número
       </label>
       <input
         type="search"
         id="hymn-search"
         className="w-full rounded-lg border border-slate-300 p-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-        placeholder="Buscar himnía por título…"
+        placeholder="Buscar por título o número…"
         autoComplete="off"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -63,7 +69,7 @@ export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
         <ul className="mt-2 max-h-80 overflow-y-auto border-t border-slate-200">
           {matches.length === 0 ? (
             <li className="px-2 py-3 text-slate-600">
-              No se encontraron himnías para &quot;{query.trim()}&quot;.
+              No se encontraron himnos para &quot;{query.trim()}&quot;.
             </li>
           ) : (
             matches.map((hymn) => (

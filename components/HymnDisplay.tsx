@@ -1,19 +1,39 @@
 "use client";
 
+import { useMemo } from "react";
 import type { Hymn } from "../lib/types";
+import { formatToneLabel, transposeHymn } from "../lib/transpose";
+import TransposeControls from "./TransposeControls";
 
 interface HymnDisplayProps {
   hymn: Hymn | null;
+  offset: number;
+  onUp: () => void;
+  onDown: () => void;
+  onReset: () => void;
 }
 
-export default function HymnDisplay({ hymn }: HymnDisplayProps) {
-  if (!hymn) {
+export default function HymnDisplay({
+  hymn,
+  offset,
+  onUp,
+  onDown,
+  onReset,
+}: HymnDisplayProps) {
+  const view = useMemo(
+    () => (hymn ? transposeHymn(hymn, offset) : null),
+    [hymn, offset]
+  );
+
+  if (!hymn || !view) {
     return (
       <section className="rounded-xl border border-slate-300 bg-white p-6 text-slate-600">
-        Selecciona una himnía para visualizarla.
+        Selecciona un himno para visualizarlo.
       </section>
     );
   }
+
+  const tone = formatToneLabel(hymn.key, offset);
 
   return (
     <article
@@ -22,15 +42,23 @@ export default function HymnDisplay({ hymn }: HymnDisplayProps) {
       }`}
       aria-labelledby="hymn-title"
     >
-      <header className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-slate-200 pb-3">
+      <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-slate-200 pb-3">
         <span className="inline-block rounded-full bg-blue-700 px-3 py-0.5 text-sm font-bold text-white">
           Himno {hymn.number ?? "?"}
         </span>
         <h2 id="hymn-title" className="flex-1 text-xl font-semibold sm:text-2xl">
           {hymn.title || "(Sin título)"}
         </h2>
-        {hymn.key && <span className="text-sm text-slate-600">Tono: {hymn.key}</span>}
       </header>
+
+      <div className="mb-3">
+        <TransposeControls
+          tone={tone}
+          onUp={onUp}
+          onDown={onDown}
+          onReset={onReset}
+        />
+      </div>
 
       {!hymn.valid && hymn.issues.length > 0 && (
         <div
@@ -44,7 +72,7 @@ export default function HymnDisplay({ hymn }: HymnDisplayProps) {
             onClick={() => {
               if (typeof window !== "undefined") {
                 window.alert(
-                  `Se ha detectado un problema con el número de la himnía: ${
+                  `Se ha detectado un problema con el número del himno: ${
                     hymn.number ?? "desconocido"
                   }. Por favor repórtelo.`
                 );
@@ -57,7 +85,7 @@ export default function HymnDisplay({ hymn }: HymnDisplayProps) {
       )}
 
       <div className="overflow-x-auto font-mono text-[0.95rem] leading-relaxed">
-        {hymn.segments.map((segment, i) => {
+        {view.segments.map((segment, i) => {
           if (segment.type === "chorus_start") {
             return (
               <p
@@ -72,16 +100,41 @@ export default function HymnDisplay({ hymn }: HymnDisplayProps) {
           if (segment.type === "blank") {
             return <div key={i} className="h-3" aria-hidden="true" />;
           }
-          const isChord = segment.type === "chord";
+
+          const chorusClass = segment.part === "chorus" ? " bg-blue-50" : "";
+
+          if (segment.type === "chord") {
+            const chords = segment.chords ?? [];
+            const width = chords.reduce(
+              (max, chord) => Math.max(max, chord.column + chord.text.length),
+              0
+            );
+            return (
+              <div key={i} className={"mb-0" + chorusClass}>
+                <div
+                  className="relative whitespace-nowrap font-bold text-red-700"
+                  style={{ width: `${width}ch`, height: "1.45em" }}
+                >
+                  {chords.length === 0
+                    ? "\u00A0"
+                    : chords.map((chord, j) => (
+                        <span
+                          key={j}
+                          className="absolute"
+                          style={{ left: `${chord.column}ch` }}
+                        >
+                          {chord.text}
+                        </span>
+                      ))}
+                </div>
+              </div>
+            );
+          }
+
           return (
             <div
               key={i}
-              className={
-                (isChord
-                  ? "whitespace-pre font-bold text-red-700"
-                  : "mb-0.5 whitespace-pre text-slate-900") +
-                (segment.part === "chorus" ? " bg-blue-50" : "")
-              }
+              className={"mb-0.5 whitespace-pre text-slate-900" + chorusClass}
             >
               {segment.text.length > 0 ? segment.text : "\u00A0"}
             </div>

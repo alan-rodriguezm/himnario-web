@@ -52,6 +52,29 @@ assert(withIssue.length === 0, "No invalid hymns detected in the source file");
 const missingTitle = catalog.hymns.filter((h) => !h.title).length;
 assert(missingTitle === 0, "Every hymn has a non-empty title");
 
+const chordSegments = catalog.hymns.flatMap((h) =>
+  h.segments.filter((s) => s.type === "chord")
+);
+assert(chordSegments.length > 0, "Catalog has chord segments");
+assert(
+  chordSegments.every((s) => Array.isArray(s.chords) && s.chords.length > 0),
+  "Every chord segment carries positioned chords"
+);
+assert(
+  chordSegments.every((s) =>
+    (s.chords ?? []).every((c) => Number.isInteger(c.column) && c.column >= 0)
+  ),
+  "Positioned chords have non-negative integer columns"
+);
+assert(
+  chordSegments.every((s) =>
+    (s.chords ?? []).every(
+      (c) => s.text.slice(c.column, c.column + c.text.length) === c.text
+    )
+  ),
+  "Positioned chord text matches its column in the source line"
+);
+
 console.log("");
 if (failures > 0) {
   console.error(failures + " check(s) failed.");

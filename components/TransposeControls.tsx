@@ -1,5 +1,9 @@
 "use client";
 
+import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+
 import type { ToneLabel } from "../lib/transpose";
 
 interface TransposeControlsProps {
@@ -9,9 +13,6 @@ interface TransposeControlsProps {
   onReset: () => void;
   disabled?: boolean;
 }
-
-const baseButton =
-  "inline-flex items-center justify-center gap-1 rounded-lg border px-3 py-2 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function TransposeControls({
   tone,
@@ -26,44 +27,44 @@ export default function TransposeControls({
       aria-label="Controles de tonalidad"
       className="flex flex-wrap items-center gap-2"
     >
-      <span className="text-sm text-slate-700" role="status" aria-live="polite">
-        Tono: <strong>{tone.text}</strong>
+      <span className="text-sm text-muted-foreground" role="status" aria-live="polite">
+        Tono: <strong className="text-foreground">{tone.text}</strong>
       </span>
 
       <div className="ml-auto flex items-center gap-2">
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="icon"
           aria-label="Bajar tonalidad"
           onClick={onDown}
           disabled={disabled}
-          className={`${baseButton} border-blue-700 bg-white text-blue-700 hover:bg-blue-50`}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
-            <path d="M12 20l-7-8h4V4h6v8h4z" />
-          </svg>
-        </button>
+          <ArrowDown aria-hidden="true" />
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="default"
+          size="icon"
           aria-label="Subir tonalidad"
           onClick={onUp}
           disabled={disabled}
-          className={`${baseButton} border-blue-700 bg-blue-700 text-white hover:brightness-110`}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
-            <path d="M12 4l7 8h-4v8H9v-8H5z" />
-          </svg>
-        </button>
+          <ArrowUp aria-hidden="true" />
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
           aria-label="Restablecer tonalidad"
           onClick={onReset}
           disabled={disabled || tone.offset === 0}
-          className={`${baseButton} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`}
+          className="gap-1"
         >
+          <RotateCcw aria-hidden="true" />
           Restablecer
-        </button>
+        </Button>
       </div>
     </div>
   );

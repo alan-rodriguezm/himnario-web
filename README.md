@@ -19,6 +19,7 @@ Sitio web que funciona como himnario digital: carga el archivo ChordPro `himnari
 - **TypeScript estricto** (`strict`, `noImplicitAny`, `strictNullChecks`, `exactOptionalPropertyTypes`).
 - **React 18**.
 - **Tailwind CSS 3.4+**.
+- **shadcn/ui** (componentes Radix UI + Tailwind, `class-variance-authority`) como sistema de componentes, con iconos `lucide-react`.
 - Parser ChordPro propio en TypeScript (sin dependencia externa).
 
 ## Requisitos
@@ -42,6 +43,7 @@ npm install
 | `npm run start`     | Inicia Next.js en modo producción (tras `build`)                  |
 | `npm run typecheck` | Verificación de tipos (`tsc --noEmit`)                             |
 | `npm run lint`      | ESLint (`next lint`)                                               |
+| `npm run test:a11y` | Pruebas de accesibilidad con Playwright + axe (WCAG AA)            |
 | `npm test`          | Test de humo del parser + pruebas de transposición sobre el `.cho` real |
 
 ## Estructura del proyecto
@@ -57,12 +59,16 @@ components/
 ├── HymnDisplay.tsx       # Render de himno (número, título, letras, acordes)
 ├── HymnNavigator.tsx     # Navegación por número
 ├── HymnSearch.tsx        # Búsqueda por título
-└── TransposeControls.tsx # Botones de tonalidad (subir/bajar/restablecer)
+├── TransposeControls.tsx # Botones de tonalidad (subir/bajar/restablecer)
+└── ui/                   # Primitivas shadcn/ui (button, input, select, card, badge, alert)
 
 lib/
 ├── parser.ts         # Parser ChordPro en TypeScript (acordes con columna)
 ├── transpose.ts      # Transposición de notas, acordes y claves
-└── types.ts          # Tipos Hymn / Catalog / Segment / PositionedChord
+├── types.ts          # Tipos Hymn / Catalog / Segment / PositionedChord
+└── utils.ts          # cn() (clsx + tailwind-merge)
+
+tests/a11y/           # Pruebas de accesibilidad (Playwright + axe)
 
 public/chodpro/
 └── himnario.cho      # Fuente única de verdad (269 himnos)
@@ -70,6 +76,9 @@ public/chodpro/
 scripts/
 ├── smoke-test.ts     # Test de humo del parser
 └── transpose-test.ts # Pruebas unitarias de transposición
+
+components.json       # Configuración del CLI de shadcn/ui
+playwright.config.ts  # Configuración de pruebas de accesibilidad
 ```
 
 ## Fuente de datos
@@ -106,6 +115,15 @@ Puede desplegarse en **Vercel** o en cualquier hosting estático (el directorio 
 - Enlace "Saltar al contenido" y etiquetas `aria` en controles de navegación y búsqueda.
 - Regiones con `role="status"` / `role="alert"` para estados y errores.
 - Foco visible y contraste de color orientado a WCAG AA.
+- Verificación **automatizada** con Playwright + axe (`npm run test:a11y`) y revisión manual de teclado/lector documentada en `specs/003-shadcn-ui-adoption/checklists/a11y-manual-review.md`.
+
+## Sistema de componentes (shadcn/ui)
+
+La UI se construye con primitivas de **shadcn/ui** versionadas en `components/ui/`. Para añadir o reutilizar componentes sigue `docs/adding-ui-components.md`. El contrato de uso y accesibilidad está en `specs/003-shadcn-ui-adoption/contracts/ui-components.md`.
+
+## Dependencias de UI
+
+No se permiten librerías de UI alternativas sin justificación aprobada. El inventario aprobado y el proceso están en `docs/ui-dependencies.md`.
 
 ## Documentación
 
@@ -120,3 +138,8 @@ La especificación, plan, tareas y modelo de datos del proyecto están en:
 - `specs/002-transpose-hymn-key/plan.md`
 - `specs/002-transpose-hymn-key/data-model.md`
 - `specs/002-transpose-hymn-key/quickstart.md`
+- `specs/003-shadcn-ui-adoption/spec.md`
+- `specs/003-shadcn-ui-adoption/plan.md`
+- `specs/003-shadcn-ui-adoption/contracts/ui-components.md`
+- `docs/adding-ui-components.md`
+- `docs/ui-dependencies.md`

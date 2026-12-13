@@ -1,5 +1,15 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 import type { Hymn } from "../lib/types";
 
 interface HymnNavigatorProps {
@@ -19,53 +29,54 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
   const next = index >= 0 && index < navigable.length - 1 ? navigable[index + 1] : undefined;
 
   return (
-    <section
-      className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm"
-      aria-labelledby="nav-heading"
-    >
+    <Card role="region" aria-labelledby="nav-heading" className="p-4">
       <h2 id="nav-heading" className="mb-3 text-lg font-semibold">
         Navegar por número
       </h2>
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
-          className="rounded-lg border border-blue-700 bg-blue-700 px-3 py-2 font-medium text-white hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+          variant="default"
           aria-label="Himnía anterior"
           onClick={() => prev && onNavigate(prev.number)}
           disabled={!prev}
         >
           ‹ Anterior
-        </button>
+        </Button>
 
-        <label htmlFor="hymn-number" className="sr-only">
-          Seleccionar número de himno
-        </label>
-        <select
-          id="hymn-number"
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 p-2 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-          value={value ?? ""}
-          onChange={(event) => {
-            const parsed = parseInt(event.target.value, 10);
+        <Select
+          value={value !== null ? String(value) : undefined}
+          onValueChange={(nextValue) => {
+            const parsed = parseInt(nextValue, 10);
             if (!Number.isNaN(parsed)) onNavigate(parsed);
           }}
         >
-          {navigable.map((hymn) => (
-            <option key={hymn.number} value={hymn.number}>
-              {hymn.number} — {hymn.title || "Sin título"}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            id="hymn-number"
+            aria-label="Seleccionar número de himno"
+            className="min-w-0 flex-1"
+          >
+            <SelectValue placeholder="Selecciona un himno" />
+          </SelectTrigger>
+          <SelectContent>
+            {navigable.map((hymn) => (
+              <SelectItem key={hymn.number} value={String(hymn.number)}>
+                {hymn.number} — {hymn.title || "Sin título"}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-        <button
+        <Button
           type="button"
-          className="rounded-lg border border-blue-700 bg-blue-700 px-3 py-2 font-medium text-white hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+          variant="default"
           aria-label="Himnía siguiente"
           onClick={() => next && onNavigate(next.number)}
           disabled={!next}
         >
           Siguiente ›
-        </button>
+        </Button>
       </div>
-    </section>
+    </Card>
   );
 }

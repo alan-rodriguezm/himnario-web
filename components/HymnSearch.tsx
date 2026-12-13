@@ -1,6 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+
 import type { Hymn } from "../lib/types";
 
 interface HymnSearchProps {
@@ -36,20 +41,17 @@ export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
   const hasQuery = query.trim().length > 0;
 
   return (
-    <section
-      className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm"
-      aria-labelledby="search-heading"
-    >
+    <Card role="region" aria-labelledby="search-heading" className="p-4">
       <h2 id="search-heading" className="mb-3 text-lg font-semibold">
         Buscar
       </h2>
       <label htmlFor="hymn-search" className="sr-only">
         Buscar himno por título o número
       </label>
-      <input
+      <Input
         type="search"
         id="hymn-search"
-        className="w-full rounded-lg border border-slate-300 p-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        className="w-full"
         placeholder="Buscar por título o número…"
         autoComplete="off"
         value={query}
@@ -59,41 +61,52 @@ export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
         }}
         aria-describedby="search-status"
       />
-      <span id="search-status" className="mt-1 block text-sm text-slate-600" role="status" aria-live="polite">
+      <span
+        id="search-status"
+        className="mt-1 block text-sm text-muted-foreground"
+        role="status"
+        aria-live="polite"
+      >
         {hasQuery
           ? `${matches.length} ${matches.length === 1 ? "resultado" : "resultados"}`
           : ""}
       </span>
 
       {hasQuery && (
-        <ul className="mt-2 max-h-80 overflow-y-auto border-t border-slate-200">
+        <ul
+          className="mt-2 max-h-80 overflow-y-auto border-t border-border"
+          aria-label="Resultados de búsqueda"
+        >
           {matches.length === 0 ? (
-            <li className="px-2 py-3 text-slate-600">
+            <li className="px-2 py-3 text-muted-foreground">
               No se encontraron himnos para &quot;{query.trim()}&quot;.
             </li>
           ) : (
             matches.map((hymn) => (
               <li key={hymn.number ?? `x-${hymn.title}`}>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => {
                     if (hymn.number !== null) {
                       onSelect(hymn.number);
                       setQuery("");
                     }
                   }}
-                  className="flex w-full items-baseline gap-3 border-b border-slate-200 px-2 py-2 text-left hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="flex h-auto w-full items-baseline justify-start gap-3 rounded-none border-b border-border px-2 py-2 text-left"
                 >
-                  <span className="min-w-[2.5rem] font-bold text-blue-700">
+                  <span className="min-w-[2.5rem] font-bold text-primary">
                     {hymn.number}
                   </span>
-                  <span className="flex-1">{hymn.title || "(Sin título)"}</span>
-                </button>
+                  <span className="flex-1 whitespace-normal">
+                    {hymn.title || "(Sin título)"}
+                  </span>
+                </Button>
               </li>
             ))
           )}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

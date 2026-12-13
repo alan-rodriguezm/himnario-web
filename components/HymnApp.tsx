@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+
 import { parseCatalog } from "../lib/parser";
 import type { Catalog, Hymn } from "../lib/types";
 import HymnDisplay from "./HymnDisplay";
@@ -96,14 +100,16 @@ export default function HymnApp() {
       />
 
       {status === "error" && (
-        <div role="alert" className="rounded-lg border border-red-600 bg-red-50 px-4 py-3 text-red-800">
-          <strong>No se pudo cargar el catálogo de himnos.</strong>
-          <p className="mt-1">{errorMsg}</p>
-          {errorHint && <p className="mt-1 font-mono text-sm">{errorHint}</p>}
-        </div>
+        <Alert variant="destructive">
+          <AlertTitle>No se pudo cargar el catálogo de himnos.</AlertTitle>
+          <AlertDescription>
+            <p>{errorMsg}</p>
+            {errorHint && <p className="mt-1 font-mono text-sm">{errorHint}</p>}
+          </AlertDescription>
+        </Alert>
       )}
 
-      <p className="text-sm text-slate-600" role="status" aria-live="polite">
+      <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
         {status === "ready" && catalog
           ? `${catalog.totalHymns} himnos cargados desde ${catalog.sourceFile}`
           : status === "loading"
@@ -112,9 +118,7 @@ export default function HymnApp() {
       </p>
 
       {status === "loading" ? (
-        <section className="rounded-xl border border-slate-300 bg-white p-6 text-slate-600">
-          Cargando himnario…
-        </section>
+        <Card className="p-6 text-muted-foreground">Cargando himnario…</Card>
       ) : (
         <HymnDisplay
           hymn={view}

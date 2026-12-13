@@ -23,20 +23,56 @@ test("la página no tiene violaciones axe WCAG AA tras la carga", async ({
   expect(summarize(results.violations)).toEqual([]);
 });
 
-test("búsqueda accesible: foco, escritura y Escape", async ({ page }) => {
+test("búsqueda accesible: foco, conteo en aria-live, selección por teclado y Escape", async ({
+  page,
+}) => {
   await waitForCatalog(page);
   const search = page.getByLabel("Buscar himno por título o número");
   await search.focus();
   await expect(search).toBeFocused();
   await search.fill("");
-  await page.keyboard.type("1");
-  await expect(search).toHaveValue("1");
+  await page.keyboard.type("2");
+
+  await expect(search).toHaveValue("2");
+  const status = page.locator("#search-status");
+  await expect(status).toContainText(/resultado/);
+
+  // Escape limpia la consulta
   await page.keyboard.press("Escape");
   await expect(search).toHaveValue("");
+
+  // Volver a buscar y seleccionar primer resultado con teclado
+  await page.keyboard.type("2");
+  const firstResult = page
+    .getByRole("list", { name: "Resultados de búsqueda" })
+    .getByRole("button")
+    .first();
+  await firstResult.focus();
+  await expect(firstResult).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(search).toHaveValue("");
+  await expect(page.getByText(/^Himno 2$/)).toBeVisible();
 });
 
-test("navegador: selector de número operable por teclado", async ({ page }) => {
+test("navegador: selector y botones anterior/siguiente operables por teclado", async ({
+  page,
+}) => {
   await waitForCatalog(page);
+
+  const prev = page.getByRole("button", { name: "Himnía anterior" });
+  const next = page.getByRole("button", { name: "Himnía siguiente" });
+  await expect(prev).toBeDisabled();
+  await expect(next).toBeEnabled();
+
+  // Avanzar al himno 2 con teclado sobre Siguiente
+  await next.focus();
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/^Himno 2$/)).toBeVisible();
+  await expect(prev).toBeEnabled();
+
+  // Selector de número por teclado: abrir, mover con flechas y seleccionar
   const trigger = page.getByRole("combobox", {
     name: "Seleccionar número de himno",
   });
@@ -45,6 +81,14 @@ test("navegador: selector de número operable por teclado", async ({ page }) => 
   await expect(trigger).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("option", { name: /^2 —/ })
+  ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    page.getByRole("option", { name: /^3 —/ })
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox")).toBeHidden();
+  await expect(page.getByText(/^Himno 3$/)).toBeVisible();
 });

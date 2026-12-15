@@ -33,7 +33,7 @@ export default function HymnDisplay({
 
   if (!hymn || !view) {
     return (
-      <Card id="hymn-display" className="p-6 text-muted-foreground">
+      <Card id="hymn-display" tabIndex={-1} className="p-6 text-muted-foreground outline-none">
         Selecciona un himno para visualizarlo.
       </Card>
     );
@@ -42,7 +42,7 @@ export default function HymnDisplay({
   const tone = formatToneLabel(hymn.key, offset);
 
   return (
-    <article id="hymn-display" aria-labelledby="hymn-title">
+    <article id="hymn-display" tabIndex={-1} aria-labelledby="hymn-title" className="outline-none">
       <Card className={hymn.valid ? undefined : "border-destructive"}>
         <CardHeader className="flex flex-row flex-wrap items-baseline gap-x-3 gap-y-1 space-y-0 border-b pb-3">
           <Badge className="text-sm">Himno {hymn.number ?? "?"}</Badge>

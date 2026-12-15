@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 
 import { parseCatalog } from "../lib/parser";
 import type { Catalog, Hymn } from "../lib/types";
@@ -119,11 +118,13 @@ export default function HymnApp() {
       </p>
 
       {status === "loading" ? (
-        <Card className="space-y-3 p-6 text-muted-foreground" aria-busy="true">
-          <p>Cargando himnario…</p>
-          <Skeleton className="h-6 w-1/3" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
+        <Card
+          id="hymn-display"
+          tabIndex={-1}
+          className="p-6 text-muted-foreground outline-none"
+          aria-busy="true"
+        >
+          Cargando himnario…
         </Card>
       ) : (
         <HymnDisplay

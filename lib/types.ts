@@ -36,3 +36,43 @@ export interface Catalog {
   sourceFile: string;
   duplicates: number[];
 }
+
+export interface HymnRecord {
+  id: string;
+  number: number;
+  title: string;
+  key: string;
+  body: string;
+  created_at?: string;
+}
+
+export interface Repertoire {
+  id: string;
+  event_name: string;
+  event_date: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RepertoireHymn {
+  id: string;
+  repertoire_id: string;
+  hymn_id: string;
+  position: number;
+  created_at?: string;
+}
+
+export interface RepertoireItem {
+  position: number;
+  hymn: HymnRecord;
+}
+
+export interface RepertoireWithHymns extends Repertoire {
+  items: RepertoireItem[];
+}
+
+export interface SaveRepertoireInput {
+  event_name: string;
+  event_date: string;
+  hymn_ids: string[];
+}

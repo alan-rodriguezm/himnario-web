@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 
 import { parseCatalog } from "../lib/parser";
 import type { Catalog, Hymn } from "../lib/types";
+import { listHymns } from "../lib/supabase/queries";
 import HymnDisplay from "./HymnDisplay";
 import HymnNavigator from "./HymnNavigator";
 import HymnSearch from "./HymnSearch";
@@ -37,16 +38,35 @@ export default function HymnApp() {
 
     async function load(): Promise<void> {
       try {
-        const response = await fetch(HYMNARIO_PATH, { cache: "no-store" });
-        if (!response.ok) {
-          throw new Error(
-            `No se pudo cargar ${HYMNARIO_PATH} (${response.status} ${response.statusText})`
-          );
+        // Primary: Supabase DB (US1). Fallback: static .cho.
+        let parsed: Catalog | null = null;
+        try {
+          const records = await listHymns();
+          if (records.length > 0) {
+            const synthetic = records
+              .map((r) => `{number: ${r.number}} {title: ${r.title}} {key: ${r.key}}\n${r.body}`)
+              .join("\n\n");
+            parsed = parseCatalog(synthetic, "supabase/hymns");
+          }
+        } catch (dbErr) {
+          if (typeof window !== "undefined") {
+            console.warn("[himnario] db load failed, falling back to .cho:", dbErr);
+          }
         }
-        const text = await response.text();
-        const parsed = parseCatalog(text, "chodpro/himnario.cho");
+
+        if (!parsed || parsed.hymns.length === 0) {
+          const response = await fetch(HYMNARIO_PATH, { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error(
+              `No se pudo cargar ${HYMNARIO_PATH} (${response.status} ${response.statusText})`
+            );
+          }
+          const text = await response.text();
+          parsed = parseCatalog(text, "chodpro/himnario.cho");
+        }
+
         if (parsed.hymns.length === 0) {
-          throw new Error("El archivo no contiene himnos válidos.");
+          throw new Error("No hay himnos disponibles. Importa el catálogo a la base de datos.");
         }
         if (cancelled) return;
         setCatalog(parsed);
@@ -58,7 +78,7 @@ export default function HymnApp() {
       } catch (error) {
         if (cancelled) return;
         setStatus("error");
-        setErrorMsg("Asegúrate de que el archivo himnario.cho existe y es válido.");
+        setErrorMsg("No se pudo cargar el catálogo de himnos (DB o archivo local).");
         setErrorHint(error instanceof Error ? error.message : String(error));
         if (typeof window !== "undefined") {
           console.warn("[himnario] error:", error);

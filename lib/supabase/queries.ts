@@ -1,7 +1,16 @@
 import { createClient } from "@/lib/supabase/client";
-import type { HymnRecord, Repertoire, RepertoireWithHymns, SaveRepertoireInput } from "@/lib/types";
+import type { HymnRecord, Repertoire, RepertoireWithHymns, SaveRepertoireInput, ServiceLabel } from "@/lib/types";
+import { validateHymnInput, validateRepertoireInput } from "@/lib/validation";
 
 const supabase = () => createClient();
+
+function hasSupabaseEnv(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+}
+
+export function isSupabaseConfigured(): boolean {
+  return hasSupabaseEnv();
+}
 
 export async function listHymns(): Promise<HymnRecord[]> {
   const { data, error } = await supabase()
@@ -36,6 +45,36 @@ export async function searchHymns(query: string): Promise<HymnRecord[]> {
   return (data ?? []) as HymnRecord[];
 }
 
+export async function createHymn(input: { number: number; title: string; key: string; body: string }): Promise<HymnRecord> {
+  const validation = validateHymnInput(input);
+  if (validation) throw new Error(validation);
+  const { data, error } = await supabase()
+    .from("hymns")
+    .insert({ number: input.number, title: input.title.trim(), key: input.key ?? "", body: input.body ?? "" })
+    .select("id, number, title, key, body, created_at")
+    .single();
+  if (error) throw error;
+  return data as HymnRecord;
+}
+
+export async function updateHymn(id: string, input: { number: number; title: string; key: string; body: string }): Promise<HymnRecord> {
+  const validation = validateHymnInput(input);
+  if (validation) throw new Error(validation);
+  const { data, error } = await supabase()
+    .from("hymns")
+    .update({ number: input.number, title: input.title.trim(), key: input.key ?? "", body: input.body ?? "" })
+    .eq("id", id)
+    .select("id, number, title, key, body, created_at")
+    .single();
+  if (error) throw error;
+  return data as HymnRecord;
+}
+
+export async function deleteHymn(id: string): Promise<void> {
+  const { error } = await supabase().from("hymns").delete().eq("id", id);
+  if (error) throw error;
+}
+
 export async function listRepertoires(): Promise<Repertoire[]> {
   const { data, error } = await supabase()
     .from("repertoires")
@@ -49,38 +88,46 @@ export async function listRepertoires(): Promise<Repertoire[]> {
 export async function getRepertoireWithHymns(id: string): Promise<RepertoireWithHymns | null> {
   const { data, error } = await supabase()
     .from("repertoires")
-    .select("id, event_name, event_date, created_at, updated_at, repertoire_hymns(position, hymns(id, number, title, key, body))")
+    .select("id, event_name, event_date, created_at, updated_at, repertoire_hymns(position, hymn_id, service_label, hymns(id, number, title, key, body))")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const row = data as unknown as {
     id: string; event_name: string; event_date: string; created_at: string; updated_at: string;
-    repertoire_hymns: Array<{ position: number; hymns: HymnRecord | null }>;
+    repertoire_hymns: Array<{ position: number; hymn_id: string | null; service_label: ServiceLabel | null; hymns: HymnRecord | null }>;
   };
   const items = (row.repertoire_hymns ?? [])
-    .filter((r) => r.hymns)
     .sort((a, b) => a.position - b.position)
-    .map((r) => ({ position: r.position, hymn: r.hymns as HymnRecord }));
+    .map((r) => ({
+      position: r.position,
+      hymn: (r.hymns as HymnRecord | null) ?? null,
+      hymn_id: r.hymn_id ?? null,
+      service_label: (r.service_label as ServiceLabel | null) ?? null,
+    }));
   return { id: row.id, event_name: row.event_name, event_date: row.event_date, created_at: row.created_at, updated_at: row.updated_at, items };
 }
 
 export async function createRepertoire(input: SaveRepertoireInput): Promise<string> {
+  const validation = validateRepertoireInput(input);
+  if (validation) throw new Error(validation);
   const { data, error } = await supabase().rpc("create_repertoire", {
     p_event_name: input.event_name,
     p_event_date: input.event_date,
-    p_hymn_ids: input.hymn_ids,
+    p_items: input.items.map((i) => ({ hymn_id: i.hymn_id, service_label: i.service_label ?? null })),
   });
   if (error) throw error;
   return data as string;
 }
 
 export async function updateRepertoire(id: string, input: SaveRepertoireInput): Promise<void> {
+  const validation = validateRepertoireInput(input);
+  if (validation) throw new Error(validation);
   const { error } = await supabase().rpc("update_repertoire", {
     p_id: id,
     p_event_name: input.event_name,
     p_event_date: input.event_date,
-    p_hymn_ids: input.hymn_ids,
+    p_items: input.items.map((i) => ({ hymn_id: i.hymn_id, service_label: i.service_label ?? null })),
   });
   if (error) throw error;
 }

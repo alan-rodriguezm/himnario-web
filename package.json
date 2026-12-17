@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/smoke-test.ts && node scripts/transpose-test.ts",
+    "test": "node scripts/smoke-test.ts && node scripts/transpose-test.ts && node --test tests/repertoire-validation.test.mjs",
     "test:a11y": "playwright test",
     "preview": "npx serve out",
     "db:import-hymns": "node scripts/import-hymns-to-supabase.mjs"

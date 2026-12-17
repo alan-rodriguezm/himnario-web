@@ -1,7 +1,7 @@
 create table if not exists public.repertoire_hymns (
   id uuid primary key default gen_random_uuid(),
   repertoire_id uuid not null references public.repertoires(id) on delete cascade,
-  hymn_id uuid not null references public.hymns(id) on delete restrict,
+  hymn_id uuid null references public.hymns(id) on delete set null,
   position integer not null check (position > 0),
   created_at timestamptz not null default now(),
   unique (repertoire_id, hymn_id),

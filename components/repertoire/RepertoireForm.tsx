@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { HymnRecord, SaveRepertoireInput } from "@/lib/types";
-import { listHymns } from "@/lib/supabase/queries";
+import type { HymnRecord, RepertoireItemInput, SaveRepertoireInput, ServiceLabel } from "@/lib/types";
+import { isSupabaseConfigured, listHymns } from "@/lib/supabase/queries";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import ServiceLabelBadge, { SERVICE_LABEL_OPTIONS } from "@/components/repertoire/ServiceLabelBadge";
 
 interface Props {
   initial?: SaveRepertoireInput;
@@ -15,16 +16,24 @@ interface Props {
 export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props) {
   const [eventName, setEventName] = useState(initial?.event_name ?? "");
   const [eventDate, setEventDate] = useState(initial?.event_date ?? "");
-  const [hymnIds, setHymnIds] = useState<string[]>(initial?.hymn_ids ?? []);
+  const [items, setItems] = useState<RepertoireItemInput[]>(initial?.items ?? []);
   const [hymns, setHymns] = useState<HymnRecord[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { void listHymns().then(setHymns).catch((e) => setError(String(e))); }, []);
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    void listHymns().then(setHymns).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
 
   const byId = useMemo(() => new Map(hymns.map((h) => [h.id, h])), [hymns]);
-  const selected = hymnIds.map((id) => byId.get(id)).filter(Boolean) as HymnRecord[];
+  const selected = items
+    .map((item) => {
+      const hymn = byId.get(item.hymn_id);
+      return hymn ? { item, hymn } : null;
+    })
+    .filter(Boolean) as Array<{ item: RepertoireItemInput; hymn: HymnRecord }>;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -36,15 +45,20 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
 
   const addHymn = (id: string) => {
     if (!id) return;
-    if (hymnIds.includes(id)) { setError("Ese himno ya está en el repertorio."); return; }
-    setHymnIds([...hymnIds, id]);
+    if (items.some((i) => i.hymn_id === id)) { setError("Ese himno ya está en el repertorio."); return; }
+    setItems([...items, { hymn_id: id, service_label: null }]);
     setQuery("");
     setError(null);
   };
-  const removeAt = (i: number) => setHymnIds(hymnIds.filter((_, idx) => idx !== i));
+  const removeAt = (i: number) => setItems(items.filter((_, idx) => idx !== i));
   const move = (i: number, dir: -1 | 1) => {
-    const j = i + dir; if (j < 0 || j >= hymnIds.length) return;
-    const next = [...hymnIds]; [next[i], next[j]] = [next[j], next[i]]; setHymnIds(next);
+    const j = i + dir; if (j < 0 || j >= items.length) return;
+    const next = [...items]; [next[i], next[j]] = [next[j], next[i]]; setItems(next);
+  };
+  const setLabel = (i: number, value: string) => {
+    const next = [...items];
+    next[i] = { ...next[i], service_label: (value || null) as ServiceLabel | null };
+    setItems(next);
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -52,11 +66,11 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
     setError(null);
     if (!eventName.trim()) return setError("El nombre del evento es requerido.");
     if (!eventDate) return setError("La fecha del evento es requerida.");
-    if (hymnIds.length < 1) return setError("Agrega al menos un himno.");
-    if (new Set(hymnIds).size !== hymnIds.length) return setError("No se permiten himnos duplicados.");
+    if (items.length < 1) return setError("Agrega al menos un himno.");
+    if (new Set(items.map((i) => i.hymn_id)).size !== items.length) return setError("No se permiten himnos duplicados.");
     setSaving(true);
     try {
-      await onSubmit({ event_name: eventName.trim(), event_date: eventDate, hymn_ids: hymnIds });
+      await onSubmit({ event_name: eventName.trim(), event_date: eventDate, items });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -66,6 +80,7 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {!isSupabaseConfigured() && <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">Configura Supabase para crear/editar repertorios.</div>}
       {error && <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</div>}
       <div>
         <label className="block text-sm font-medium text-slate-700" htmlFor="event_name">Nombre del evento</label>
@@ -91,7 +106,7 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
           ) : (
             <ul>
               {filtered.map((h) => {
-                const added = hymnIds.includes(h.id);
+                const added = items.some((i) => i.hymn_id === h.id);
                 return (
                   <li key={h.id} className="flex items-center justify-between gap-2 border-b border-slate-100 p-2 last:border-b-0">
                     <span className="text-sm">{h.number}. {h.title}</span>
@@ -110,11 +125,25 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
         <p className="block text-sm font-medium text-slate-700">Himnos del repertorio ({selected.length})</p>
         {selected.length === 0 ? <p className="mt-1 text-sm text-slate-500">Ningún himno seleccionado.</p> : (
           <ul className="mt-2 space-y-2">
-            {selected.map((h, i) => (
+            {selected.map(({ item, hymn: h }, i) => (
               <li key={h.id}>
-                <Card className="flex items-center justify-between gap-2 p-2">
-                  <span className="text-sm"><span className="font-mono text-slate-500">{i + 1}.</span> {h.number}. {h.title}</span>
-                  <div className="flex gap-1">
+                <Card className="flex flex-col gap-2 p-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <span className="text-sm"><span className="font-mono text-slate-500">{i + 1}.</span> {h.number}. {h.title}</span>
+                    <div className="mt-1"><ServiceLabelBadge label={item.service_label} /></div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <label className="sr-only" htmlFor={`label-${h.id}`}>Etiqueta para {h.title}</label>
+                    <select
+                      id={`label-${h.id}`}
+                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+                      value={item.service_label ?? ""}
+                      onChange={(e) => setLabel(i, e.target.value)}
+                    >
+                      {SERVICE_LABEL_OPTIONS.map((opt) => (
+                        <option key={opt.value || "none"} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
                     <Button type="button" variant="ghost" size="sm" onClick={() => move(i, -1)} aria-label={`Subir ${h.title}`}>↑</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => move(i, 1)} aria-label={`Bajar ${h.title}`}>↓</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => removeAt(i)} aria-label={`Quitar ${h.title}`}>Quitar</Button>
@@ -124,8 +153,9 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
             ))}
           </ul>
         )}
+        {items.length > selected.length && <p className="mt-2 text-sm text-amber-800">Algunos himnos seleccionados ya no existen en el catálogo. Quita las filas faltantes antes de guardar.</p>}
       </div>
-      <Button type="submit" disabled={saving}>{saving ? "Guardando…" : submitLabel}</Button>
+      <Button type="submit" disabled={saving || !isSupabaseConfigured()}>{saving ? "Guardando…" : submitLabel}</Button>
     </form>
   );
 }

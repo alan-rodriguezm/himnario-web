@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 
 import { parseCatalog } from "../lib/parser";
 import type { Catalog, Hymn } from "../lib/types";
-import { listHymns } from "../lib/supabase/queries";
+import { isSupabaseConfigured, listHymns } from "../lib/supabase/queries";
 import HymnDisplay from "./HymnDisplay";
 import HymnNavigator from "./HymnNavigator";
 import HymnSearch from "./HymnSearch";
@@ -33,13 +33,10 @@ export default function HymnApp() {
   const handleDown = (): void => setOffset((current) => current - 1);
   const handleReset = (): void => setOffset(0);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load(): Promise<void> {
-      try {
-        // Primary: Supabase DB (US1). Fallback: static .cho.
-        let parsed: Catalog | null = null;
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      let parsed: Catalog | null = null;
+      if (isSupabaseConfigured()) {
         try {
           const records = await listHymns();
           if (records.length > 0) {
@@ -53,44 +50,41 @@ export default function HymnApp() {
             console.warn("[himnario] db load failed, falling back to .cho:", dbErr);
           }
         }
+      }
 
-        if (!parsed || parsed.hymns.length === 0) {
-          const response = await fetch(HYMNARIO_PATH, { cache: "no-store" });
-          if (!response.ok) {
-            throw new Error(
-              `No se pudo cargar ${HYMNARIO_PATH} (${response.status} ${response.statusText})`
-            );
-          }
-          const text = await response.text();
-          parsed = parseCatalog(text, "chodpro/himnario.cho");
+      if (!parsed || parsed.hymns.length === 0) {
+        const response = await fetch(HYMNARIO_PATH, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(
+            `No se pudo cargar ${HYMNARIO_PATH} (${response.status} ${response.statusText})`
+          );
         }
+        const text = await response.text();
+        parsed = parseCatalog(text, "chodpro/himnario.cho");
+      }
 
-        if (parsed.hymns.length === 0) {
-          throw new Error("No hay himnos disponibles. Importa el catálogo a la base de datos.");
-        }
-        if (cancelled) return;
-        setCatalog(parsed);
-        setStatus("ready");
-        const first = parsed.hymns.find(
-          (h) => typeof h.number === "number" && h.number >= 1 && h.number <= 269
-        );
-        setSelectedNumber(first ? first.number : null);
-      } catch (error) {
-        if (cancelled) return;
-        setStatus("error");
-        setErrorMsg("No se pudo cargar el catálogo de himnos (DB o archivo local).");
-        setErrorHint(error instanceof Error ? error.message : String(error));
-        if (typeof window !== "undefined") {
-          console.warn("[himnario] error:", error);
-        }
+      if (parsed.hymns.length === 0) {
+        throw new Error("No hay himnos disponibles. Importa el catálogo a la base de datos.");
+      }
+      setCatalog(parsed);
+      setStatus("ready");
+      const first = parsed.hymns.find(
+        (h) => typeof h.number === "number" && h.number >= 1 && h.number <= 269
+      );
+      setSelectedNumber((prev) => prev ?? (first ? first.number : null));
+    } catch (error) {
+      setStatus("error");
+      setErrorMsg("No se pudo cargar el catálogo de himnos (DB o archivo local).");
+      setErrorHint(error instanceof Error ? error.message : String(error));
+      if (typeof window !== "undefined") {
+        console.warn("[himnario] error:", error);
       }
     }
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const selectedHymn =
     catalog?.hymns.find((h) => h.number === selectedNumber) ?? null;
@@ -119,42 +113,23 @@ export default function HymnApp() {
         onNavigate={selectHymn}
       />
 
-      {status === "error" && (
+      {status === "error" ? (
         <Alert variant="destructive">
-          <AlertTitle>No se pudo cargar el catálogo de himnos.</AlertTitle>
+          <AlertTitle>Error</AlertTitle>
           <AlertDescription>
             <p>{errorMsg}</p>
-            {errorHint && <p className="mt-1 font-mono text-sm">{errorHint}</p>}
+            {errorHint && <p className="text-xs text-slate-500 mt-1">{errorHint}</p>}
           </AlertDescription>
         </Alert>
-      )}
-
-      <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-        {status === "ready" && catalog
-          ? `${catalog.totalHymns} himnos cargados desde ${catalog.sourceFile}`
-          : status === "loading"
-            ? "Cargando himnario…"
-            : "Error al cargar el catálogo"}
-      </p>
+      ) : null}
 
       {status === "loading" ? (
-        <Card
-          id="hymn-display"
-          tabIndex={-1}
-          className="p-6 text-muted-foreground outline-none"
-          aria-busy="true"
-        >
-          Cargando himnario…
-        </Card>
-      ) : (
-        <HymnDisplay
-          hymn={view}
-          offset={offset}
-          onUp={handleUp}
-          onDown={handleDown}
-          onReset={handleReset}
-        />
-      )}
+        <Card className="p-4 text-sm text-slate-600">Cargando himnos…</Card>
+      ) : null}
+
+      {status === "ready" && view ? (
+        <HymnDisplay hymn={view} offset={offset} onUp={handleUp} onDown={handleDown} onReset={handleReset} />
+      ) : null}
     </div>
   );
 }

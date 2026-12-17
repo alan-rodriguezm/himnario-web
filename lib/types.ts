@@ -54,17 +54,29 @@ export interface Repertoire {
   updated_at: string;
 }
 
+export type ServiceLabel = "santa_cena" | "ofrenda" | "final";
+
+export const SERVICE_LABEL_VALUES: ServiceLabel[] = ["santa_cena", "ofrenda", "final"];
+
+export interface RepertoireItemInput {
+  hymn_id: string;
+  service_label: ServiceLabel | null;
+}
+
 export interface RepertoireHymn {
   id: string;
   repertoire_id: string;
-  hymn_id: string;
+  hymn_id: string | null;
   position: number;
+  service_label: ServiceLabel | null;
   created_at?: string;
 }
 
 export interface RepertoireItem {
   position: number;
-  hymn: HymnRecord;
+  hymn: HymnRecord | null;
+  hymn_id?: string | null;
+  service_label: ServiceLabel | null;
 }
 
 export interface RepertoireWithHymns extends Repertoire {
@@ -74,5 +86,5 @@ export interface RepertoireWithHymns extends Repertoire {
 export interface SaveRepertoireInput {
   event_name: string;
   event_date: string;
-  hymn_ids: string[];
+  items: RepertoireItemInput[];
 }

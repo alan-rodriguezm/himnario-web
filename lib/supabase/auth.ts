@@ -17,7 +17,10 @@ export async function signInWithGoogle() {
   const redirectTo = `${window.location.origin}/auth/callback`;
   return supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo },
+    options: {
+      redirectTo,
+      skipBrowserRedirect: false,
+    },
   });
 }
 

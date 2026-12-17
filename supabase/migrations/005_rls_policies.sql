@@ -1,9 +1,13 @@
 alter table public.hymns enable row level security;
+alter table public.hymns force row level security;
 alter table public.repertoires enable row level security;
+alter table public.repertoires force row level security;
 alter table public.repertoire_hymns enable row level security;
+alter table public.repertoire_hymns force row level security;
 alter table public.admins enable row level security;
+alter table public.admins force row level security;
 
--- hymns: public read, admin write
+-- hymns: public read, admin write (FR-018)
 drop policy if exists "hymns_select_public" on public.hymns;
 create policy "hymns_select_public" on public.hymns
   for select to anon, authenticated using (true);
@@ -66,7 +70,7 @@ create policy "repertoire_hymns_delete_admin" on public.repertoire_hymns
   for delete to authenticated
   using (exists (select 1 from public.admins a where a.user_id = auth.uid()));
 
--- admins: only admins can read (provision via SQL/dashboard/service role)
+-- admins: no public policies; admin can read own row (for UI check); provisioning via SQL/dashboard/service role
 drop policy if exists "admins_select_self_admin" on public.admins;
 create policy "admins_select_self_admin" on public.admins
   for select to authenticated

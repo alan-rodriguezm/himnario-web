@@ -69,7 +69,7 @@ export default function HymnApp() {
       setCatalog(parsed);
       setStatus("ready");
       const first = parsed.hymns.find(
-        (h) => typeof h.number === "number" && h.number >= 1 && h.number <= 269
+        (h) => typeof h.number === "number" && h.number >= 1
       );
       setSelectedNumber((prev) => prev ?? (first ? first.number : null));
     } catch (error) {

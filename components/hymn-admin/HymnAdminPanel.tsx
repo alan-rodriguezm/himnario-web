@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { HymnRecord } from "@/lib/types";
 import { createHymn, deleteHymn, listHymns, updateHymn } from "@/lib/supabase/queries";
 import { isAdmin } from "@/lib/supabase/auth";
+import { normalizeHymnBody } from "@/lib/hymnBody";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -11,22 +12,23 @@ import Link from "next/link";
 
 type Tab = "create" | "edit" | "delete";
 
-const DEFAULT_BODY_TEMPLATE = `{start_of_chorus}
-[C]Escribe aquí el [G]coro
-{end_of_chorus}
-
-[C]Escribe aquí la [G]primera estrofa
-[C]Escribe aquí la [G]segunda línea`;
-
 function suggestBody(key: string) {
   const k = key.trim() || "C";
-  return `{start_of_chorus}
-[${k}]Escribe aquí el coro
+  return `${k}
+Escribe aquí la primera estrofa
+${k}
+Escribe aquí la segunda línea
+
+{start_of_chorus}
+${k}
+Escribe aquí el coro
 {end_of_chorus}
 
-[${k}]Escribe aquí la primera estrofa
-[${k}]Escribe aquí la segunda línea`;
+${k}
+Escribe aquí la siguiente estrofa`;
 }
+
+const DEFAULT_BODY_TEMPLATE = suggestBody("C");
 
 function nextHymnNumber(items: HymnRecord[]) {
   const max = items.reduce((m, h) => (Number.isFinite(h.number) && h.number > m ? h.number : m), 0);
@@ -100,7 +102,7 @@ export default function HymnAdminPanel({ onChanged }: { onChanged?: () => void }
     setError(null); setMsg(null); setBusy(true);
     const number = Number(form.number);
     try {
-      const payload = { number, title: form.title, key: form.key, body: form.body };
+      const payload = { number, title: form.title, key: form.key, body: normalizeHymnBody(form.body) };
       if (tab === "edit" && editingId) {
         await updateHymn(editingId, payload);
         setMsg("Himno actualizado.");
@@ -120,7 +122,7 @@ export default function HymnAdminPanel({ onChanged }: { onChanged?: () => void }
 
   const startEdit = (h: HymnRecord) => {
     setEditingId(h.id);
-    setForm({ number: String(h.number), title: h.title, key: h.key, body: h.body });
+    setForm({ number: String(h.number), title: h.title, key: h.key, body: normalizeHymnBody(h.body) });
     setMsg(null); setError(null);
     setTab("edit");
   };
@@ -213,8 +215,8 @@ export default function HymnAdminPanel({ onChanged }: { onChanged?: () => void }
                   <label className="block text-sm font-medium" htmlFor="hymn_body">Letra/acordes (ChordPro)</label>
                   <Button type="button" variant="ghost" size="sm" onClick={applyTemplate}>Usar plantilla</Button>
                 </div>
-                <textarea id="hymn_body" rows={8} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder={suggestBody("C")} />
-                <p className="mt-1 text-xs text-slate-500">Usa acordes entre corchetes, por ejemplo: <span className="font-mono">[C]Texto</span>. Marca coro con <span className="font-mono">{`{soc}`}</span> y <span className="font-mono">{`{eoc}`}</span>.</p>
+                <textarea id="hymn_body" rows={10} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder={suggestBody("C")} />
+                <p className="mt-1 text-xs text-slate-500">Escribe solo el contenido del himno (letra y acordes). Coloca cada acorde en su propia línea, encima de la letra, sin corchetes. No incluyas número, título ni tonalidad aquí; esos campos ya están arriba. Marca coro con <span className="font-mono">{`{start_of_chorus}`}</span> y <span className="font-mono">{`{end_of_chorus}`}</span>.</p>
               </div>
               <div className="flex gap-2">
                 <Button type="submit" disabled={busy}>{busy ? "Guardando…" : tab === "edit" ? "Actualizar himno" : "Crear himno"}</Button>

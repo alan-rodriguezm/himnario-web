@@ -1,4 +1,5 @@
 import { SERVICE_LABEL_VALUES, type SaveRepertoireInput, type ServiceLabel } from "@/lib/types";
+import { normalizeHymnBody } from "@/lib/hymnBody";
 
 export function isServiceLabel(value: unknown): value is ServiceLabel {
   return typeof value === "string" && (SERVICE_LABEL_VALUES as string[]).includes(value);
@@ -7,6 +8,7 @@ export function isServiceLabel(value: unknown): value is ServiceLabel {
 export function validateHymnInput(input: { number: number; title: string; key?: string; body?: string }): string | null {
   if (!Number.isInteger(input.number) || input.number < 1) return "El número de himno debe ser un entero positivo.";
   if (!input.title.trim()) return "El título es requerido.";
+  if (!normalizeHymnBody(input.body ?? "").trim()) return "La letra/acordes del himno son requeridos.";
   return null;
 }
 

@@ -21,7 +21,7 @@ interface HymnNavigatorProps {
 export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigatorProps) {
   const navigable = hymns.filter(
     (h): h is Hymn & { number: number } =>
-      typeof h.number === "number" && h.number >= 1 && h.number <= 269
+      typeof h.number === "number" && h.number >= 1
   );
 
   const index = navigable.findIndex((h) => h.number === value);

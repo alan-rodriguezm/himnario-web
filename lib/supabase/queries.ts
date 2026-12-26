@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import type { HymnRecord, Repertoire, RepertoireWithHymns, SaveRepertoireInput, ServiceLabel } from "@/lib/types";
 import { validateHymnInput, validateRepertoireInput } from "@/lib/validation";
+import { composeHymnBody, normalizeHymnBody } from "@/lib/hymnBody";
 
 const supabase = () => createClient();
 
@@ -46,11 +47,15 @@ export async function searchHymns(query: string): Promise<HymnRecord[]> {
 }
 
 export async function createHymn(input: { number: number; title: string; key: string; body: string }): Promise<HymnRecord> {
-  const validation = validateHymnInput(input);
+  const title = input.title.trim();
+  const key = input.key ?? "";
+  const songBody = normalizeHymnBody(input.body ?? "");
+  const validation = validateHymnInput({ ...input, title, body: songBody });
   if (validation) throw new Error(validation);
+  const payload = { number: input.number, title, key, body: composeHymnBody({ title, key, body: songBody }) };
   const { data, error } = await supabase()
     .from("hymns")
-    .insert({ number: input.number, title: input.title.trim(), key: input.key ?? "", body: input.body ?? "" })
+    .insert(payload)
     .select("id, number, title, key, body, created_at")
     .single();
   if (error) throw error;
@@ -58,11 +63,15 @@ export async function createHymn(input: { number: number; title: string; key: st
 }
 
 export async function updateHymn(id: string, input: { number: number; title: string; key: string; body: string }): Promise<HymnRecord> {
-  const validation = validateHymnInput(input);
+  const title = input.title.trim();
+  const key = input.key ?? "";
+  const songBody = normalizeHymnBody(input.body ?? "");
+  const validation = validateHymnInput({ ...input, title, body: songBody });
   if (validation) throw new Error(validation);
+  const payload = { number: input.number, title, key, body: composeHymnBody({ title, key, body: songBody }) };
   const { data, error } = await supabase()
     .from("hymns")
-    .update({ number: input.number, title: input.title.trim(), key: input.key ?? "", body: input.body ?? "" })
+    .update(payload)
     .eq("id", id)
     .select("id, number, title, key, body, created_at")
     .single();

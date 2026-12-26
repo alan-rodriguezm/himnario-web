@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import AuthStatus from "@/components/AuthStatus";
 import Navigation from "@/components/Navigation";
+import ScreenWakeLockButton from "@/components/ScreenWakeLockButton";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <div className="flex flex-col gap-3 sm:items-end">
               <Navigation />
               <AuthStatus />
+              <ScreenWakeLockButton />
             </div>
           </div>
         </header>

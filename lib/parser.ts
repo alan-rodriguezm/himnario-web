@@ -1,7 +1,6 @@
 import type { Catalog, Hymn, Part, PositionedChord, Segment } from "./types";
 
 const MIN_HYMN_NUMBER = 1;
-const MAX_HYMN_NUMBER = 269;
 
 const DIRECTIVE_RE = /^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i;
 const NUMBER_RE = /\{number:\s*(-?\d+)\s*\}/i;
@@ -150,7 +149,7 @@ function validateHymn(hymn: Hymn): Hymn {
 
   if (hymn.number === null || Number.isNaN(hymn.number)) {
     issues.push("Número de himno inválido: " + String(hymn.number ?? "desconocido"));
-  } else if (hymn.number < MIN_HYMN_NUMBER || hymn.number > MAX_HYMN_NUMBER) {
+  } else if (hymn.number < MIN_HYMN_NUMBER) {
     issues.push("Número de himno inválido: " + String(hymn.number));
   }
 

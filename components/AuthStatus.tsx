@@ -74,12 +74,16 @@ export default function AuthStatus() {
   const remaining = useMemo(() => (expiresAt ? formatRemaining(expiresAt - now) : null), [expiresAt, now]);
 
   if (loading) {
-    return <div className="text-xs text-slate-500">Verificando sesión…</div>;
+    return <div className="text-xs text-slate-300">Verificando sesión…</div>;
   }
 
   if (!email) {
     return (
-      <Button size="sm" onClick={() => void signInWithGoogle()}>
+      <Button
+        size="sm"
+        className="bg-white text-slate-900 hover:bg-slate-200"
+        onClick={() => void signInWithGoogle()}
+      >
         Iniciar sesión
       </Button>
     );
@@ -88,12 +92,13 @@ export default function AuthStatus() {
   return (
     <div className="flex items-center gap-2 text-right">
       <div className="leading-tight">
-        <div className="text-sm font-medium text-slate-800">{name}</div>
-        <div className="text-xs text-slate-500">Sesión: {remaining ?? "—"}</div>
+        <div className="text-sm font-medium text-white">{name}</div>
+        <div className="text-xs text-slate-300">Sesión: {remaining ?? "—"}</div>
       </div>
       <Button
         size="sm"
         variant="outline"
+        className="border-slate-500 bg-transparent text-slate-100 hover:bg-white/10 hover:text-white"
         onClick={() =>
           void signOut().then(() => {
             window.location.assign("/");

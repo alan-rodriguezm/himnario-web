@@ -8,7 +8,7 @@ export default function ScreenWakeLockButton() {
 
   if (!supported) {
     return (
-      <p role="status" className="text-xs text-slate-700">
+      <p role="status" className="text-xs text-slate-300">
         Tu navegador no permite mantener la pantalla activa automáticamente.
       </p>
     );
@@ -20,16 +20,20 @@ export default function ScreenWakeLockButton() {
     <div className="flex flex-col gap-1 sm:items-end">
       <Button
         type="button"
-        variant={active ? "default" : "outline"}
+        variant="outline"
         size="sm"
         aria-pressed={active}
         onClick={toggle}
-        className="min-h-9 w-full sm:w-auto"
+        className={
+          active
+            ? "min-h-9 border-transparent bg-white text-slate-900 hover:bg-slate-200"
+            : "min-h-9 border-slate-500 bg-transparent text-slate-100 hover:bg-white/10 hover:text-white"
+        }
       >
         {active ? "Pantalla activa" : "Mantener pantalla activa"}
       </Button>
       {status === "error" && (
-        <p role="status" className="text-xs text-slate-700">
+        <p role="status" className="text-xs text-slate-200">
           No se pudo mantener la pantalla activa en este navegador. Puedes seguir usando el himnario normalmente.
         </p>
       )}

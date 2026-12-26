@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 
 async function waitForCatalog(page: Page): Promise<void> {
   await page.goto("/");
-  await expect(page.getByText(/himnos cargados desde/)).toBeVisible({
+  await expect(page.getByRole("region", { name: /^Catálogo/ })).toBeVisible({
     timeout: 25_000,
   });
 }

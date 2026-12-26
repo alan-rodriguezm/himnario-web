@@ -29,14 +29,15 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
   const next = index >= 0 && index < navigable.length - 1 ? navigable[index + 1] : undefined;
 
   return (
-    <Card role="region" aria-labelledby="nav-heading" className="p-4">
-      <h2 id="nav-heading" className="mb-3 text-lg font-semibold">
+    <Card role="region" aria-labelledby="nav-heading" className="p-3">
+      <h2 id="nav-heading" className="sr-only">
         Navegar por número
       </h2>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant="default"
+          variant="outline"
+          size="sm"
           aria-label="Himnía anterior"
           onClick={() => prev && onNavigate(prev.number)}
           disabled={!prev}
@@ -54,7 +55,7 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
           <SelectTrigger
             id="hymn-number"
             aria-label="Seleccionar número de himno"
-            className="min-w-0 flex-1"
+            className="h-9 min-w-0 flex-1"
           >
             <SelectValue placeholder="Selecciona un himno" />
           </SelectTrigger>
@@ -69,7 +70,8 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
 
         <Button
           type="button"
-          variant="default"
+          variant="outline"
+          size="sm"
           aria-label="Himnía siguiente"
           onClick={() => next && onNavigate(next.number)}
           disabled={!next}

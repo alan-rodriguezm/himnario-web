@@ -8,9 +8,10 @@ import { Card } from "@/components/ui/card";
 import { parseCatalog } from "../lib/parser";
 import type { Catalog, Hymn } from "../lib/types";
 import { isSupabaseConfigured, listHymns } from "../lib/supabase/queries";
+import AppShell from "./AppShell";
 import HymnDisplay from "./HymnDisplay";
 import HymnNavigator from "./HymnNavigator";
-import HymnSearch from "./HymnSearch";
+import HymnSidebar from "./HymnSidebar";
 
 const HYMNARIO_PATH = "/chodpro/himnario.cho";
 
@@ -104,32 +105,40 @@ export default function HymnApp() {
   }
 
   return (
-    <div className="space-y-4">
-      <HymnSearch hymns={catalog?.hymns ?? []} onSelect={selectHymn} />
+    <AppShell
+      sidebar={
+        <HymnSidebar
+          hymns={catalog?.hymns ?? []}
+          selectedNumber={selectedNumber}
+          onSelect={selectHymn}
+        />
+      }
+    >
+      <div className="space-y-4">
+        <HymnNavigator
+          hymns={catalog?.hymns ?? []}
+          value={selectedNumber}
+          onNavigate={selectHymn}
+        />
 
-      <HymnNavigator
-        hymns={catalog?.hymns ?? []}
-        value={selectedNumber}
-        onNavigate={selectHymn}
-      />
+        {status === "error" ? (
+          <Alert variant="destructive">
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription>
+              <p>{errorMsg}</p>
+              {errorHint && <p className="text-xs text-slate-500 mt-1">{errorHint}</p>}
+            </AlertDescription>
+          </Alert>
+        ) : null}
 
-      {status === "error" ? (
-        <Alert variant="destructive">
-          <AlertTitle>Error</AlertTitle>
-          <AlertDescription>
-            <p>{errorMsg}</p>
-            {errorHint && <p className="text-xs text-slate-500 mt-1">{errorHint}</p>}
-          </AlertDescription>
-        </Alert>
-      ) : null}
+        {status === "loading" ? (
+          <Card className="p-4 text-sm text-slate-600">Cargando himnos…</Card>
+        ) : null}
 
-      {status === "loading" ? (
-        <Card className="p-4 text-sm text-slate-600">Cargando himnos…</Card>
-      ) : null}
-
-      {status === "ready" && view ? (
-        <HymnDisplay hymn={view} offset={offset} onUp={handleUp} onDown={handleDown} onReset={handleReset} />
-      ) : null}
-    </div>
+        {status === "ready" && view ? (
+          <HymnDisplay hymn={view} offset={offset} onUp={handleUp} onDown={handleDown} onReset={handleReset} />
+        ) : null}
+      </div>
+    </AppShell>
   );
 }

@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 
 async function waitForCatalog(page: Page): Promise<void> {
   await page.goto("/");
-  await expect(page.getByText(/himnos cargados desde/)).toBeVisible({
+  await expect(page.getByRole("region", { name: /^Catálogo/ })).toBeVisible({
     timeout: 25_000,
   });
 }
@@ -69,6 +69,9 @@ test("controles de tonalidad operables por teclado y con nombre accesible", asyn
 test("himno inválido renderiza role='alert' accesible sin violaciones axe AA", async ({
   page,
 }) => {
+  await page.route("**/rest/v1/hymns*", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+  });
   await page.route("**/chodpro/himnario.cho", async (route) => {
     await route.fulfill({
       status: 200,
@@ -97,6 +100,9 @@ test("himno inválido renderiza role='alert' accesible sin violaciones axe AA", 
 test("error de carga del catálogo renderiza role='alert' accesible sin violaciones axe AA", async ({
   page,
 }) => {
+  await page.route("**/rest/v1/hymns*", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+  });
   await page.route("**/chodpro/himnario.cho", async (route) => {
     await route.fulfill({ status: 500, body: "Server error" });
   });
@@ -104,7 +110,7 @@ test("error de carga del catálogo renderiza role='alert' accesible sin violacio
   await page.goto("/");
   const alert = page
     .getByRole("alert")
-    .filter({ hasText: "No se pudo cargar el catálogo de himnos." });
+    .filter({ hasText: /No se pudo cargar el catálogo de himnos/ });
   await expect(alert).toBeVisible({ timeout: 25_000 });
 
   const results = await new AxeBuilder({ page })

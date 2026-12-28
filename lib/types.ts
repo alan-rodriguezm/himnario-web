@@ -88,3 +88,29 @@ export interface SaveRepertoireInput {
   event_date: string;
   items: RepertoireItemInput[];
 }
+
+export interface HymnUsageRow {
+  hymn_id: string;
+  number: number;
+  title: string;
+  usage_count: number;
+}
+
+export interface HymnUsageRepertoireRef {
+  repertoire_id: string;
+  event_name: string;
+  event_date: string;
+}
+
+export interface HymnUsageDetail {
+  hymn_id: string;
+  usage_count: number;
+  repertoires: HymnUsageRepertoireRef[];
+}
+
+export interface HymnUsageSummary {
+  rows: HymnUsageRow[];
+  missing: {
+    usage_count: number;
+  };
+}

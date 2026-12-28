@@ -9,6 +9,7 @@ import { normalizeHymnBody } from "@/lib/hymnBody";
 import { isAdmin } from "@/lib/supabase/auth";
 import { createHymn, deleteHymn, updateHymn } from "@/lib/supabase/queries";
 import type { HymnRecord } from "@/lib/types";
+import HymnUsagePanel from "@/components/hymn-admin/HymnUsagePanel";
 
 type Mode = "create" | "edit" | null;
 type Notice = { kind: "success" | "error"; text: string } | null;
@@ -254,6 +255,13 @@ export default function HymnCrudActions({
             </div>
           </form>
         </Card>
+      )}
+
+      {selectedRecord && !mode && (
+        <HymnUsagePanel
+          hymnId={selectedRecord.id}
+          hymnLabel={`${selectedRecord.number}. ${selectedRecord.title}`}
+        />
       )}
     </div>
   );

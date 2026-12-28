@@ -45,9 +45,14 @@ export default function RepertoriosPage() {
           <p className="text-sm text-slate-600">Programa de himnos por evento</p>
         </div>
         {admin && (
-          <Button asChild>
-            <Link href="/repertorios/nuevo">Nuevo repertorio</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link href="/repertorios/uso">Uso de himnos</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/repertorios/nuevo">Nuevo repertorio</Link>
+            </Button>
+          </div>
         )}
       </div>
 

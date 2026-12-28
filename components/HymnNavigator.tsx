@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -9,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
 import type { Hymn } from "../lib/types";
 
 interface HymnNavigatorProps {
@@ -29,19 +30,22 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
   const next = index >= 0 && index < navigable.length - 1 ? navigable[index + 1] : undefined;
 
   return (
-    <Card role="region" aria-labelledby="nav-heading" className="p-4">
-      <h2 id="nav-heading" className="mb-3 text-lg font-semibold">
+    <Card role="region" aria-labelledby="nav-heading" className="p-3">
+      <h2 id="nav-heading" className="sr-only">
         Navegar por número
       </h2>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant="default"
-          aria-label="Himnía anterior"
+          variant="outline"
+          size="icon"
+          aria-label="Anterior"
+          title="Anterior"
           onClick={() => prev && onNavigate(prev.number)}
           disabled={!prev}
+          className="h-9 w-9"
         >
-          ‹ Anterior
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
 
         <Select
@@ -54,7 +58,7 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
           <SelectTrigger
             id="hymn-number"
             aria-label="Seleccionar número de himno"
-            className="min-w-0 flex-1"
+            className="h-9 min-w-0 flex-1"
           >
             <SelectValue placeholder="Selecciona un himno" />
           </SelectTrigger>
@@ -69,12 +73,15 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
 
         <Button
           type="button"
-          variant="default"
-          aria-label="Himnía siguiente"
+          variant="outline"
+          size="icon"
+          aria-label="Siguiente"
+          title="Siguiente"
           onClick={() => next && onNavigate(next.number)}
           disabled={!next}
+          className="h-9 w-9"
         >
-          Siguiente ›
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
     </Card>

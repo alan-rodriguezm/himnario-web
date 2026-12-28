@@ -1,15 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 import type { Hymn } from "../lib/types";
 
 interface HymnSearchProps {
   hymns: Hymn[];
+  query: string;
+  onQueryChange: (value: string) => void;
+  selectedNumber: number | null;
   onSelect: (number: number) => void;
 }
 
@@ -21,9 +23,13 @@ function normalize(text: string): string {
     .trim();
 }
 
-export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
-  const [query, setQuery] = useState("");
-
+export default function HymnSearch({
+  hymns,
+  query,
+  onQueryChange,
+  selectedNumber,
+  onSelect,
+}: HymnSearchProps) {
   const matches = useMemo(() => {
     const q = normalize(query);
     if (!q) return [];
@@ -41,29 +47,29 @@ export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
   const hasQuery = query.trim().length > 0;
 
   return (
-    <Card role="region" aria-labelledby="search-heading" className="p-4">
-      <h2 id="search-heading" className="mb-3 text-lg font-semibold">
+    <section role="region" aria-labelledby="search-heading">
+      <h2 id="search-heading" className="mb-2 text-sm font-semibold text-slate-900">
         Buscar
       </h2>
       <label htmlFor="hymn-search" className="sr-only">
-        Buscar himno por título o número
+        Buscar por título o número
       </label>
       <Input
         type="search"
         id="hymn-search"
-        className="w-full"
-        placeholder="Buscar por título o número…"
+        className="h-9 w-full"
+        placeholder="Título o número…"
         autoComplete="off"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => onQueryChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Escape") setQuery("");
+          if (event.key === "Escape") onQueryChange("");
         }}
         aria-describedby="search-status"
       />
       <span
         id="search-status"
-        className="mt-1 block text-sm text-muted-foreground"
+        className="mt-1 block text-xs text-slate-600"
         role="status"
         aria-live="polite"
       >
@@ -74,12 +80,12 @@ export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
 
       {hasQuery && (
         <ul
-          className="mt-2 max-h-80 overflow-y-auto border-t border-border"
+          className="mt-2 max-h-64 overflow-y-auto border-t border-slate-200"
           aria-label="Resultados de búsqueda"
         >
           {matches.length === 0 ? (
-            <li className="px-2 py-3 text-muted-foreground">
-              No se encontraron himnos para &quot;{query.trim()}&quot;.
+            <li className="px-2 py-3 text-sm text-slate-600">
+              No se encontraron resultados para &quot;{query.trim()}&quot;.
             </li>
           ) : (
             matches.map((hymn) => (
@@ -87,18 +93,19 @@ export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
                 <Button
                   type="button"
                   variant="ghost"
+                  aria-current={hymn.number === selectedNumber ? "true" : undefined}
                   onClick={() => {
                     if (hymn.number !== null) {
                       onSelect(hymn.number);
-                      setQuery("");
+                      onQueryChange("");
                     }
                   }}
-                  className="flex h-auto w-full items-baseline justify-start gap-3 rounded-none border-b border-border px-2 py-2 text-left"
+                  className="flex h-auto w-full items-baseline justify-start gap-2 rounded-none border-b border-slate-100 px-2 py-2 text-left hover:bg-slate-100"
                 >
-                  <span className="min-w-[2.5rem] font-bold text-primary">
+                  <span className="min-w-8 font-mono text-xs font-bold text-blue-700">
                     {hymn.number}
                   </span>
-                  <span className="flex-1 whitespace-normal">
+                  <span className="flex-1 whitespace-normal text-sm text-slate-900">
                     {hymn.title || "(Sin título)"}
                   </span>
                 </Button>
@@ -107,6 +114,6 @@ export default function HymnSearch({ hymns, onSelect }: HymnSearchProps) {
           )}
         </ul>
       )}
-    </Card>
+    </section>
   );
 }

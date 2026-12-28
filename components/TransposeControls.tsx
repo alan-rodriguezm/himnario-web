@@ -37,6 +37,7 @@ export default function TransposeControls({
           variant="outline"
           size="icon"
           aria-label="Bajar tonalidad"
+          title="Bajar tonalidad"
           onClick={onDown}
           disabled={disabled}
         >
@@ -48,6 +49,7 @@ export default function TransposeControls({
           variant="default"
           size="icon"
           aria-label="Subir tonalidad"
+          title="Subir tonalidad"
           onClick={onUp}
           disabled={disabled}
         >
@@ -57,13 +59,13 @@ export default function TransposeControls({
         <Button
           type="button"
           variant="outline"
+          size="icon"
           aria-label="Restablecer tonalidad"
+          title="Restablecer tonalidad"
           onClick={onReset}
           disabled={disabled || tone.offset === 0}
-          className="gap-1"
         >
           <RotateCcw aria-hidden="true" />
-          Restablecer
         </Button>
       </div>
     </div>

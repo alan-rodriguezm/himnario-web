@@ -47,12 +47,12 @@ export default function HymnSearch({
   const hasQuery = query.trim().length > 0;
 
   return (
-    <section role="region" aria-labelledby="search-heading" className="p-3">
+    <section role="region" aria-labelledby="search-heading">
       <h2 id="search-heading" className="mb-2 text-sm font-semibold text-slate-900">
-        Buscar himno
+        Buscar
       </h2>
       <label htmlFor="hymn-search" className="sr-only">
-        Buscar himno por título o número
+        Buscar por título o número
       </label>
       <Input
         type="search"
@@ -85,7 +85,7 @@ export default function HymnSearch({
         >
           {matches.length === 0 ? (
             <li className="px-2 py-3 text-sm text-slate-600">
-              No se encontraron himnos para &quot;{query.trim()}&quot;.
+              No se encontraron resultados para &quot;{query.trim()}&quot;.
             </li>
           ) : (
             matches.map((hymn) => (

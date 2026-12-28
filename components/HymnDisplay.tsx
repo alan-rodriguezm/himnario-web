@@ -45,7 +45,7 @@ export default function HymnDisplay({
     <article id="hymn-display" tabIndex={-1} aria-labelledby="hymn-title" className="outline-none">
       <Card className={hymn.valid ? undefined : "border-destructive"}>
         <CardHeader className="flex flex-row flex-wrap items-baseline gap-x-3 gap-y-1 space-y-0 border-b pb-3">
-          <Badge className="text-sm">Himno {hymn.number ?? "?"}</Badge>
+          <Badge className="min-w-10 justify-center text-sm">{hymn.number ?? "?"}</Badge>
           <h2 id="hymn-title" className="flex-1 text-xl font-semibold sm:text-2xl">
             {hymn.title || "(Sin título)"}
           </h2>

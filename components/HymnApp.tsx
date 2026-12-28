@@ -6,9 +6,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 
 import { parseCatalog } from "../lib/parser";
-import type { Catalog, Hymn } from "../lib/types";
+import type { Catalog, Hymn, HymnRecord } from "../lib/types";
 import { isSupabaseConfigured, listHymns } from "../lib/supabase/queries";
 import AppShell from "./AppShell";
+import HymnCrudActions from "./hymn-admin/HymnCrudActions";
 import HymnDisplay from "./HymnDisplay";
 import HymnNavigator from "./HymnNavigator";
 import HymnSidebar from "./HymnSidebar";
@@ -19,6 +20,7 @@ type Status = "loading" | "ready" | "error";
 
 export default function HymnApp() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [records, setRecords] = useState<HymnRecord[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [errorHint, setErrorHint] = useState<string>("");
@@ -34,14 +36,15 @@ export default function HymnApp() {
   const handleDown = (): void => setOffset((current) => current - 1);
   const handleReset = (): void => setOffset(0);
 
-  const load = useCallback(async (): Promise<void> => {
+  const load = useCallback(async (preferredNumber?: number): Promise<void> => {
     try {
       let parsed: Catalog | null = null;
+      let nextRecords: HymnRecord[] = [];
       if (isSupabaseConfigured()) {
         try {
-          const records = await listHymns();
-          if (records.length > 0) {
-            const synthetic = records
+          nextRecords = await listHymns();
+          if (nextRecords.length > 0) {
+            const synthetic = nextRecords
               .map((r) => `{number: ${r.number}} {title: ${r.title}} {key: ${r.key}}\n${r.body}`)
               .join("\n\n");
             parsed = parseCatalog(synthetic, "supabase/hymns");
@@ -54,6 +57,7 @@ export default function HymnApp() {
       }
 
       if (!parsed || parsed.hymns.length === 0) {
+        nextRecords = [];
         const response = await fetch(HYMNARIO_PATH, { cache: "no-store" });
         if (!response.ok) {
           throw new Error(
@@ -68,11 +72,20 @@ export default function HymnApp() {
         throw new Error("No hay himnos disponibles. Importa el catálogo a la base de datos.");
       }
       setCatalog(parsed);
+      setRecords(nextRecords);
       setStatus("ready");
+      const preferred =
+        preferredNumber !== undefined && parsed.hymns.some((h) => h.number === preferredNumber)
+          ? preferredNumber
+          : null;
       const first = parsed.hymns.find(
         (h) => typeof h.number === "number" && h.number >= 1
       );
-      setSelectedNumber((prev) => prev ?? (first ? first.number : null));
+      setSelectedNumber((prev) => {
+        if (preferred !== null) return preferred;
+        if (prev !== null && parsed.hymns.some((h) => h.number === prev)) return prev;
+        return first ? first.number : null;
+      });
     } catch (error) {
       setStatus("error");
       setErrorMsg("No se pudo cargar el catálogo de himnos (DB o archivo local).");
@@ -89,6 +102,7 @@ export default function HymnApp() {
 
   const selectedHymn =
     catalog?.hymns.find((h) => h.number === selectedNumber) ?? null;
+  const selectedRecord = records.find((r) => r.number === selectedNumber) ?? null;
 
   let view: Hymn | null = selectedHymn;
   if (catalog && selectedNumber !== null && !selectedHymn) {
@@ -106,15 +120,24 @@ export default function HymnApp() {
 
   return (
     <AppShell
-      sidebar={
+      sidebar={({ onCollapse }) => (
         <HymnSidebar
           hymns={catalog?.hymns ?? []}
           selectedNumber={selectedNumber}
           onSelect={selectHymn}
+          onCollapse={onCollapse}
         />
-      }
+      )}
     >
       <div className="space-y-4">
+        <HymnCrudActions
+          selectedRecord={selectedRecord}
+          allRecords={records}
+          onMutated={async (selectNumber) => {
+            await load(selectNumber);
+          }}
+        />
+
         <HymnNavigator
           hymns={catalog?.hymns ?? []}
           value={selectedNumber}

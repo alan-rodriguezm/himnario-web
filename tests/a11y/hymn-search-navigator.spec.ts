@@ -27,7 +27,7 @@ test("búsqueda accesible: foco, conteo en aria-live, selección por teclado y E
   page,
 }) => {
   await waitForCatalog(page);
-  const search = page.getByLabel("Buscar himno por título o número");
+  const search = page.getByLabel("Buscar por título o número");
   await search.focus();
   await expect(search).toBeFocused();
   await search.fill("");
@@ -52,7 +52,7 @@ test("búsqueda accesible: foco, conteo en aria-live, selección por teclado y E
   await page.keyboard.press("Enter");
 
   await expect(search).toHaveValue("");
-  await expect(page.getByText(/^Himno 2$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "DULCE COMUNIÓN" })).toBeVisible();
 });
 
 test("navegador: selector y botones anterior/siguiente operables por teclado", async ({
@@ -60,8 +60,8 @@ test("navegador: selector y botones anterior/siguiente operables por teclado", a
 }) => {
   await waitForCatalog(page);
 
-  const prev = page.getByRole("button", { name: "Himnía anterior" });
-  const next = page.getByRole("button", { name: "Himnía siguiente" });
+  const prev = page.getByRole("button", { name: "Anterior" });
+  const next = page.getByRole("button", { name: "Siguiente" });
   await expect(prev).toBeDisabled();
   await expect(next).toBeEnabled();
 
@@ -69,7 +69,7 @@ test("navegador: selector y botones anterior/siguiente operables por teclado", a
   await next.focus();
   await expect(next).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/^Himno 2$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "DULCE COMUNIÓN" })).toBeVisible();
   await expect(prev).toBeEnabled();
 
   // Selector de número por teclado: abrir, mover con flechas y seleccionar
@@ -90,5 +90,5 @@ test("navegador: selector y botones anterior/siguiente operables por teclado", a
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox")).toBeHidden();
-  await expect(page.getByText(/^Himno 3$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "TODO A CRISTO YO ME RINDO" })).toBeVisible();
 });

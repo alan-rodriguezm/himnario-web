@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -9,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
 import type { Hymn } from "../lib/types";
 
 interface HymnNavigatorProps {
@@ -37,12 +38,14 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
         <Button
           type="button"
           variant="outline"
-          size="sm"
-          aria-label="Himnía anterior"
+          size="icon"
+          aria-label="Anterior"
+          title="Anterior"
           onClick={() => prev && onNavigate(prev.number)}
           disabled={!prev}
+          className="h-9 w-9"
         >
-          ‹ Anterior
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
 
         <Select
@@ -71,12 +74,14 @@ export default function HymnNavigator({ hymns, value, onNavigate }: HymnNavigato
         <Button
           type="button"
           variant="outline"
-          size="sm"
-          aria-label="Himnía siguiente"
+          size="icon"
+          aria-label="Siguiente"
+          title="Siguiente"
           onClick={() => next && onNavigate(next.number)}
           disabled={!next}
+          className="h-9 w-9"
         >
-          Siguiente ›
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
     </Card>

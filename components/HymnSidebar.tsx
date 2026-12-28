@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PanelLeftClose } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import HymnSearch from "./HymnSearch";
 import type { Hymn } from "../lib/types";
 
@@ -9,12 +11,14 @@ interface HymnSidebarProps {
   hymns: Hymn[];
   selectedNumber: number | null;
   onSelect: (number: number) => void;
+  onCollapse: () => void;
 }
 
 export default function HymnSidebar({
   hymns,
   selectedNumber,
   onSelect,
+  onCollapse,
 }: HymnSidebarProps) {
   const [query, setQuery] = useState("");
   const selectedRef = useRef<HTMLButtonElement | null>(null);
@@ -26,24 +30,40 @@ export default function HymnSidebar({
 
   return (
     <div className="divide-y divide-slate-200">
-      <HymnSearch
-        hymns={hymns}
-        query={query}
-        onQueryChange={setQuery}
-        selectedNumber={selectedNumber}
-        onSelect={onSelect}
-      />
+      <div className="p-3">
+        <div className="mb-2 flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <HymnSearch
+              hymns={hymns}
+              query={query}
+              onQueryChange={setQuery}
+              selectedNumber={selectedNumber}
+              onSelect={onSelect}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Ocultar barra lateral"
+            aria-expanded={true}
+            title="Ocultar barra lateral"
+            onClick={onCollapse}
+            className="mt-0.5 h-9 w-9 shrink-0 self-start text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          >
+            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
 
       {showCatalog && (
-        <section aria-labelledby="catalog-heading" className="hidden p-3 lg:block">
-          <h2
-            id="catalog-heading"
-            className="mb-2 text-sm font-semibold text-slate-900"
-          >
-            Catálogo <span className="font-normal text-slate-500">({hymns.length})</span>
+        <section aria-labelledby="catalog-heading" className="p-3">
+          <h2 id="catalog-heading" className="sr-only">
+            Catálogo
           </h2>
+          <p className="mb-2 text-xs text-slate-500">{hymns.length} en catálogo</p>
           <ul
-            className="max-h-[26rem] overflow-y-auto rounded-md border border-slate-200"
+            className="max-h-72 overflow-y-auto rounded-md border border-slate-200 lg:max-h-[calc(100vh-10rem)]"
             aria-label="Lista de himnos"
           >
             {hymns.map((hymn) => {
@@ -51,6 +71,7 @@ export default function HymnSidebar({
               return (
                 <li key={hymn.number ?? `x-${hymn.title}`}>
                   <button
+                    ref={active ? selectedRef : null}
                     type="button"
                     aria-current={active ? "true" : undefined}
                     onClick={() => {

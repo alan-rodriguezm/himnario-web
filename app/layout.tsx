@@ -8,7 +8,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Himnario Digital",
-  description: "Catálogo de 269 himnos con acordes",
+  description: "Himnario Digital",
   authors: [{ name: "Himnario Digital" }],
 };
 
@@ -49,14 +49,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   Himnario Digital
                 </span>
               </Link>
-              <span className="hidden rounded-full border border-slate-700 px-2 py-0.5 text-xs text-slate-300 sm:inline-block">
-                269 himnos con acordes
-              </span>
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:gap-4">
               <Navigation />
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <ScreenWakeLockButton />
                 <AuthStatus />
               </div>
@@ -68,7 +65,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
         <footer className="border-t border-slate-300 bg-white">
           <div className="mx-auto max-w-7xl px-4 py-4 text-sm text-slate-600">
-            <p>Himnario Digital — 269 himnos del catálogo</p>
+            <p className="italic">
+              “Cantad a Jehová cántico nuevo; cantad a Jehová, toda la tierra.” — Salmos 96:1
+            </p>
           </div>
         </footer>
       </body>

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import type { HymnRecord, Repertoire, RepertoireWithHymns, SaveRepertoireInput, ServiceLabel } from "@/lib/types";
+import type { HymnRecord, HymnUsageDetail, HymnUsageRow, HymnUsageSummary, Repertoire, RepertoireWithHymns, SaveRepertoireInput, ServiceLabel } from "@/lib/types";
 import { validateHymnInput, validateRepertoireInput } from "@/lib/validation";
 import { composeHymnBody, normalizeHymnBody } from "@/lib/hymnBody";
 
@@ -144,4 +144,85 @@ export async function updateRepertoire(id: string, input: SaveRepertoireInput): 
 export async function deleteRepertoire(id: string): Promise<void> {
   const { error } = await supabase().from("repertoires").delete().eq("id", id);
   if (error) throw error;
+}
+
+type UsageJoinRow = {
+  hymn_id: string | null;
+  repertoire_id: string;
+  repertoires: { event_name: string; event_date: string; created_at: string } | null;
+};
+
+async function listUsageJoins(): Promise<UsageJoinRow[]> {
+  const { data, error } = await supabase()
+    .from("repertoire_hymns")
+    .select("hymn_id, repertoire_id, repertoires(event_name, event_date, created_at)");
+  if (error) throw error;
+  return (data ?? []) as unknown as UsageJoinRow[];
+}
+
+export async function getHymnUsageSummary(): Promise<HymnUsageSummary> {
+  const [hymns, joins] = await Promise.all([listHymns(), listUsageJoins()]);
+  const counts = new Map<string, Set<string>>();
+  const missingRepertoires = new Set<string>();
+
+  for (const row of joins) {
+    if (!row.repertoire_id) continue;
+    if (!row.hymn_id) {
+      missingRepertoires.add(row.repertoire_id);
+      continue;
+    }
+    const set = counts.get(row.hymn_id) ?? new Set<string>();
+    set.add(row.repertoire_id);
+    counts.set(row.hymn_id, set);
+  }
+
+  const rows: HymnUsageRow[] = hymns.map((h) => ({
+    hymn_id: h.id,
+    number: h.number,
+    title: h.title,
+    usage_count: counts.get(h.id)?.size ?? 0,
+  }));
+  rows.sort((a, b) => b.usage_count - a.usage_count || a.number - b.number);
+
+  return { rows, missing: { usage_count: missingRepertoires.size } };
+}
+
+export async function getHymnUsageDetail(hymnId: string): Promise<HymnUsageDetail> {
+  const { data, error } = await supabase()
+    .from("repertoire_hymns")
+    .select("repertoire_id, repertoires(id, event_name, event_date, created_at)")
+    .eq("hymn_id", hymnId);
+  if (error) throw error;
+
+  const byId = new Map<string, { repertoire_id: string; event_name: string; event_date: string; created_at: string }>();
+  for (const row of (data ?? []) as unknown as Array<{ repertoire_id: string; repertoires: { id: string; event_name: string; event_date: string; created_at: string } | null }>) {
+    const rep = row.repertoires;
+    if (!rep?.id) continue;
+    byId.set(rep.id, {
+      repertoire_id: rep.id,
+      event_name: rep.event_name,
+      event_date: rep.event_date,
+      created_at: rep.created_at,
+    });
+  }
+
+  const repertoires = [...byId.values()]
+    .sort((a, b) => b.event_date.localeCompare(a.event_date) || b.created_at.localeCompare(a.created_at))
+    .map(({ repertoire_id, event_name, event_date }) => ({ repertoire_id, event_name, event_date }));
+
+  return { hymn_id: hymnId, usage_count: repertoires.length, repertoires };
+}
+
+export async function getHymnUsageCounts(): Promise<Record<string, number>> {
+  const joins = await listUsageJoins();
+  const counts = new Map<string, Set<string>>();
+  for (const row of joins) {
+    if (!row.hymn_id || !row.repertoire_id) continue;
+    const set = counts.get(row.hymn_id) ?? new Set<string>();
+    set.add(row.repertoire_id);
+    counts.set(row.hymn_id, set);
+  }
+  const out: Record<string, number> = {};
+  for (const [id, set] of counts.entries()) out[id] = set.size;
+  return out;
 }

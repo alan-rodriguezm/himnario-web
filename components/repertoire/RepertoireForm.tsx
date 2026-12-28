@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { HymnRecord, RepertoireItemInput, SaveRepertoireInput, ServiceLabel } from "@/lib/types";
-import { isSupabaseConfigured, listHymns } from "@/lib/supabase/queries";
+import { getHymnUsageCounts, isSupabaseConfigured, listHymns } from "@/lib/supabase/queries";
+import { isAdmin } from "@/lib/supabase/auth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import ServiceLabelBadge, { SERVICE_LABEL_OPTIONS } from "@/components/repertoire/ServiceLabelBadge";
@@ -18,6 +19,7 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
   const [eventDate, setEventDate] = useState(initial?.event_date ?? "");
   const [items, setItems] = useState<RepertoireItemInput[]>(initial?.items ?? []);
   const [hymns, setHymns] = useState<HymnRecord[]>([]);
+  const [usageCounts, setUsageCounts] = useState<Record<string, number>>({});
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -25,6 +27,15 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
     void listHymns().then(setHymns).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    void (async () => {
+      const admin = await isAdmin().catch(() => false);
+      if (!admin) return;
+      try {
+        setUsageCounts(await getHymnUsageCounts());
+      } catch {
+        // Non-blocking: selection still works without usage counts.
+      }
+    })();
   }, []);
 
   const byId = useMemo(() => new Map(hymns.map((h) => [h.id, h])), [hymns]);
@@ -107,9 +118,15 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
             <ul>
               {filtered.map((h) => {
                 const added = items.some((i) => i.hymn_id === h.id);
+                const uses = usageCounts[h.id];
                 return (
                   <li key={h.id} className="flex items-center justify-between gap-2 border-b border-slate-100 p-2 last:border-b-0">
-                    <span className="text-sm">{h.number}. {h.title}</span>
+                    <span className="min-w-0 text-sm">
+                      {h.number}. {h.title}
+                      {typeof uses === "number" && (
+                        <span className="ml-2 text-xs text-slate-500">Usado: {uses}</span>
+                      )}
+                    </span>
                     <Button type="button" size="sm" variant={added ? "ghost" : "secondary"} disabled={added} onClick={() => addHymn(h.id)}>
                       {added ? "Agregado" : "Agregar"}
                     </Button>
@@ -129,7 +146,12 @@ export default function RepertoireForm({ initial, onSubmit, submitLabel }: Props
               <li key={h.id}>
                 <Card className="flex flex-col gap-2 p-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <span className="text-sm"><span className="font-mono text-slate-500">{i + 1}.</span> {h.number}. {h.title}</span>
+                    <span className="text-sm">
+                      <span className="font-mono text-slate-500">{i + 1}.</span> {h.number}. {h.title}
+                      {typeof usageCounts[h.id] === "number" && (
+                        <span className="ml-2 text-xs text-slate-500">Usado: {usageCounts[h.id]}</span>
+                      )}
+                    </span>
                     <div className="mt-1"><ServiceLabelBadge label={item.service_label} /></div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1">

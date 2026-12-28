@@ -3,16 +3,75 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Check, Copy } from "lucide-react";
 import RepertoireForm from "@/components/repertoire/RepertoireForm";
 import ServiceLabelBadge from "@/components/repertoire/ServiceLabelBadge";
 import { getRepertoireWithHymns, updateRepertoire, deleteRepertoire } from "@/lib/supabase/queries";
 import { isAdmin } from "@/lib/supabase/auth";
-import type { RepertoireWithHymns } from "@/lib/types";
+import type { RepertoireWithHymns, ServiceLabel } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 function fmt(date: string) {
   return new Date(date + "T00:00:00").toLocaleDateString("es-MX", { year: "numeric", month: "long", day: "numeric" });
+}
+
+function fmtDay(date: string) {
+  const text = new Date(date + "T00:00:00").toLocaleDateString("es-MX", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const LABEL_TEXT: Record<ServiceLabel, string> = {
+  santa_cena: "Santa Cena",
+  ofrenda: "Of",
+  final: "Final",
+};
+
+function formatRepertoireForCopy(rep: RepertoireWithHymns): string {
+  const lines: string[] = [rep.event_name.toUpperCase(), fmtDay(rep.event_date), ""];
+
+  for (let i = 0; i < rep.items.length; i++) {
+    const item = rep.items[i];
+    const prevLabel = i > 0 ? rep.items[i - 1]?.service_label ?? null : null;
+    const label = item.service_label ?? null;
+
+    if (label && label !== prevLabel) {
+      if (lines[lines.length - 1] !== "") lines.push("");
+      lines.push(LABEL_TEXT[label]);
+    } else if (!label && prevLabel) {
+      lines.push("");
+    }
+
+    if (item.hymn) {
+      const key = item.hymn.key?.trim();
+      const suffix = key ? `. ${key.toUpperCase()}` : "";
+      lines.push(`${item.hymn.number}. ${item.hymn.title}${suffix}`);
+    } else {
+      lines.push(`${item.position}. (Himno faltante)`);
+    }
+  }
+
+  return lines.join("\n").trimEnd();
+}
+
+async function copyText(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
 }
 
 export default function RepertorioDetailClient() {
@@ -24,6 +83,7 @@ export default function RepertorioDetailClient() {
   const [admin, setAdmin] = useState(false);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,19 +112,37 @@ export default function RepertorioDetailClient() {
     }
   };
 
+  const onCopy = async () => {
+    try {
+      await copyText(formatRepertoireForCopy(rep));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo copiar el repertorio.");
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{rep.event_name}</h1>
           <p className="text-slate-700">{fmt(rep.event_date)}</p>
           <p className="text-xs text-slate-500">Creado: {new Date(rep.created_at).toLocaleString("es-MX")}</p>
           <p className="text-xs text-slate-500">Actualizado: {new Date(rep.updated_at).toLocaleString("es-MX")}</p>
         </div>
-        {admin && !editing && (
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setEditing(true)}>Editar</Button>
-            <Button variant="destructive" onClick={() => void onDelete()}>Eliminar</Button>
+        {admin && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => void onCopy()} className="gap-1.5">
+              {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+              {copied ? "Copiado" : "Copiar"}
+            </Button>
+            {!editing && (
+              <>
+                <Button variant="secondary" onClick={() => setEditing(true)}>Editar</Button>
+                <Button variant="destructive" onClick={() => void onDelete()}>Eliminar</Button>
+              </>
+            )}
           </div>
         )}
       </div>

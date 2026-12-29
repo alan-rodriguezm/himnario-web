@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { UserDirectoryEntry } from "@/lib/types";
+import { UserFacingError, safeErrorMessage } from "@/lib/errors";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,14 +41,16 @@ export default function AdminUsersPanel() {
       const res = await fetch(`/api/admin/users?${params.toString()}`, { headers: { Accept: "application/json" } });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(typeof body?.error === "string" ? body.error : "No se pudo cargar la lista de usuarios.");
+        // El contrato de la API define mensajes legibles en es-MX: seguros para el usuario.
+        throw new UserFacingError(typeof body?.error === "string" ? body.error : "No se pudo cargar la lista de usuarios.");
       }
       const entries = Array.isArray(body?.users) ? (body.users as UserDirectoryEntry[]) : [];
       setUsers((prev) => (cursor ? [...prev, ...entries] : entries));
       setNextCursor(typeof body?.nextCursor === "string" ? body.nextCursor : null);
       setState("ready");
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : String(err));
+      console.error("[admin-users] carga de usuarios:", err);
+      setLoadError(safeErrorMessage(err, "No se pudo cargar la lista de usuarios. Intenta de nuevo."));
       setState("error");
     }
   }, []);
@@ -74,7 +77,8 @@ export default function AdminUsersPanel() {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(typeof body?.error === "string" ? body.error : "No se pudo otorgar el privilegio.");
+        // El contrato de la API define mensajes legibles en es-MX: seguros para el usuario.
+        throw new UserFacingError(typeof body?.error === "string" ? body.error : "No se pudo otorgar el privilegio.");
       }
       setUsers((prev) =>
         prev.map((entry) => (entry.id === user.id ? { ...entry, isAdmin: true } : entry)),
@@ -85,7 +89,8 @@ export default function AdminUsersPanel() {
           : `Se otorgaron privilegios de administrador a ${user.email}.`,
       );
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      console.error("[admin-users] otorgar privilegio:", err);
+      setActionError(safeErrorMessage(err, "No se pudo otorgar el privilegio. Intenta de nuevo."));
     } finally {
       setGrantingId(null);
     }

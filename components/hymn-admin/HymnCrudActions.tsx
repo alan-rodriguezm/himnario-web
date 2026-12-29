@@ -6,6 +6,7 @@ import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { normalizeHymnBody } from "@/lib/hymnBody";
+import { UserFacingError } from "@/lib/errors";
 import { isAdmin } from "@/lib/supabase/auth";
 import { createHymn, deleteHymn, updateHymn } from "@/lib/supabase/queries";
 import type { HymnRecord } from "@/lib/types";
@@ -36,6 +37,7 @@ function nextHymnNumber(items: HymnRecord[]) {
 }
 
 function friendlyHymnError(err: unknown, number: number) {
+  if (err instanceof UserFacingError) return err.message;
   const msg = err instanceof Error ? err.message : String(err);
   const lower = msg.toLowerCase();
   if (lower.includes("23505") || lower.includes("duplicate key") || lower.includes("hymns_number_key") || lower.includes("already exists")) {
@@ -44,7 +46,10 @@ function friendlyHymnError(err: unknown, number: number) {
   if (lower.includes("row-level security") || lower.includes("permission denied") || lower.includes("not authorized")) {
     return "No tienes permisos para guardar himnos. Inicia sesión con una cuenta de administrador.";
   }
-  return msg || "No se pudo guardar el himno.";
+  // Error interno no reconocido: detalle solo en consola de desarrollo;
+  // al usuario mensaje seguro (constitution: Seguridad de Aplicaciones).
+  console.error("[hymn-admin] guardar himno:", err);
+  return "No se pudo guardar el himno. Intenta de nuevo.";
 }
 
 function Toast({
@@ -179,7 +184,8 @@ export default function HymnCrudActions({
       show("success", "Himno eliminado.");
       await onMutated();
     } catch (err) {
-      show("error", err instanceof Error ? err.message : String(err));
+      console.error("[hymn-admin] eliminar himno:", err);
+      show("error", "No se pudo eliminar el himno. Intenta de nuevo.");
     } finally {
       setBusy(false);
     }

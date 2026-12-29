@@ -88,7 +88,11 @@ export default function RepertorioDetailClient() {
   const load = useCallback(async () => {
     setLoading(true);
     try { setRep(await getRepertoireWithHymns(id)); }
-    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    catch (e) {
+      // Detalle solo en consola de desarrollo; al usuario mensaje seguro.
+      console.error("[repertorio-detalle] carga:", e);
+      setError("No se pudo cargar el repertorio. Intenta de nuevo.");
+    }
     finally { setLoading(false); }
   }, [id]);
 
@@ -108,7 +112,8 @@ export default function RepertorioDetailClient() {
       await deleteRepertoire(rep.id);
       router.push("/repertorios");
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      console.error("[repertorio-detalle] eliminación:", e);
+      setError("No se pudo eliminar el repertorio. Intenta de nuevo.");
     }
   };
 
@@ -117,8 +122,8 @@ export default function RepertorioDetailClient() {
       await copyText(formatRepertoireForCopy(rep));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo copiar el repertorio.");
+    } catch {
+      setError("No se pudo copiar el repertorio.");
     }
   };
 

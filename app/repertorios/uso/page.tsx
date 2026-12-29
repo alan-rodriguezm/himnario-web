@@ -23,7 +23,8 @@ export default function RepertorioUsoPage() {
       try {
         setData(await getHymnUsageSummary());
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        console.error("[uso-himnos] carga:", e);
+        setError("No se pudo cargar el uso de himnos. Intenta de nuevo.");
       }
     })();
   }, []);

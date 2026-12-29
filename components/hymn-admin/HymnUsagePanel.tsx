@@ -29,7 +29,8 @@ export default function HymnUsagePanel({ hymnId, hymnLabel }: { hymnId: string; 
         const detail = await getHymnUsageDetail(hymnId);
         if (!cancelled) setData(detail);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        console.error("[hymn-admin] uso de himnos:", e);
+        if (!cancelled) setError("No se pudo cargar el uso de himnos. Intenta de nuevo.");
       } finally {
         if (!cancelled) setLoading(false);
       }

@@ -23,7 +23,8 @@ export default function RepertoriosPage() {
       try {
         setItems(await listRepertoires());
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        console.error("[repertorios] carga:", err);
+        setError("No se pudieron cargar los repertorios. Intenta de nuevo.");
       } finally {
         setLoading(false);
       }

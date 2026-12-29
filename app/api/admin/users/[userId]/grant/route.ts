@@ -6,11 +6,12 @@ export const dynamic = "force-dynamic";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function POST(request: Request, context: { params: { userId: string } }): Promise<Response> {
+export async function POST(request: Request, context: { params: Promise<{ userId: string }> }): Promise<Response> {
   const rate = checkRateLimit(`admin-users-grant:${getClientIp(request)}`);
   if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds);
 
-  const { userId } = context.params;
+  // Next 15+: params es asíncrono.
+  const { userId } = await context.params;
   if (!UUID_RE.test(userId)) {
     return Response.json({ error: "Identificador de usuario inválido." }, { status: 400 });
   }

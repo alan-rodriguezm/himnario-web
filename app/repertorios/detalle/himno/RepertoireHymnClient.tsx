@@ -27,7 +27,10 @@ export default function RepertoireHymnClient() {
     setLoading(true);
     void getRepertoireWithHymns(rid)
       .then((data) => { if (!cancelled) setRep(data); })
-      .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : String(e)); })
+      .catch((e) => {
+        console.error("[repertorio-himno] carga:", e);
+        if (!cancelled) setError("No se pudo cargar el repertorio. Intenta de nuevo.");
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [rid]);

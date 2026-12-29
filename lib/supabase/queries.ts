@@ -129,15 +129,27 @@ export async function createRepertoire(input: SaveRepertoireInput): Promise<stri
   return data as string;
 }
 
-export async function updateRepertoire(id: string, input: SaveRepertoireInput): Promise<void> {
+export async function updateRepertoire(
+  id: string,
+  input: SaveRepertoireInput,
+  expectedUpdatedAt?: string,
+): Promise<void> {
   const validation = validateRepertoireInput(input);
   if (validation) throw new Error(validation);
-  const { error } = await supabase().rpc("update_repertoire", {
-    p_id: id,
-    p_event_name: input.event_name,
-    p_event_date: input.event_date,
-    p_items: input.items.map((i) => ({ hymn_id: i.hymn_id, service_label: i.service_label ?? null })),
-  });
+  const { error } = expectedUpdatedAt
+    ? await supabase().rpc("update_repertoire_with_version", {
+        p_id: id,
+        p_event_name: input.event_name,
+        p_event_date: input.event_date,
+        p_items: input.items.map((i) => ({ hymn_id: i.hymn_id, service_label: i.service_label ?? null })),
+        p_expected_updated_at: expectedUpdatedAt,
+      })
+    : await supabase().rpc("update_repertoire", {
+        p_id: id,
+        p_event_name: input.event_name,
+        p_event_date: input.event_date,
+        p_items: input.items.map((i) => ({ hymn_id: i.hymn_id, service_label: i.service_label ?? null })),
+      });
   if (error) throw error;
 }
 

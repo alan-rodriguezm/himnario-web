@@ -151,19 +151,26 @@ export default function RepertorioDetailClient() {
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">Editar repertorio</h2>
           <RepertoireForm
+            key={rep.updated_at}
             submitLabel="Guardar cambios"
+            repertoireId={rep.id}
             initial={{
               event_name: rep.event_name,
               event_date: rep.event_date,
-              items: rep.items.flatMap((i) => (i.hymn?.id ? [{ hymn_id: i.hymn.id, service_label: i.service_label ?? null }] : [])),
+              updatedAt: rep.updated_at,
+              items: rep.items.map((i) => ({
+                hymn_id: i.hymn?.id ?? i.hymn_id ?? `missing-${i.position}`,
+                service_label: i.service_label ?? null,
+              })),
             }}
-            onSubmit={async (input) => {
-              await updateRepertoire(rep.id, input);
+            onSubmit={async (input, expectedUpdatedAt) => {
+              await updateRepertoire(rep.id, input, expectedUpdatedAt);
               setEditing(false);
               await load();
             }}
+            onCancel={() => setEditing(false)}
+            onReload={() => load()}
           />
-          <Button variant="ghost" onClick={() => setEditing(false)}>Cancelar</Button>
         </div>
       ) : (
         <div className="space-y-2">

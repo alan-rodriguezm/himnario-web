@@ -11,11 +11,11 @@ Sitio web que funciona como himnario digital: carga el archivo ChordPro `himnari
 - Transposición de tonalidad por semitonos con botones subir/bajar y "Restablecer", conservando la alineación de los acordes.
 - Manejo de errores: archivo inválido y número de himno inválido (resaltado + "Reportar problema").
 - Interfaz responsive (mobile-first) y accesible (WCAG AA: landmarks, `aria`, foco visible, contraste).
-- Exportación estática: se ejecuta sin servidor de aplicación.
+- Capa backend con Route Handlers (administración de usuarios y otorgamiento de privilegios), con secretos exclusivamente en el servidor.
 
 ## Stack
 
-- **Next.js 14+ (App Router)** con export estático (`output: "export"`).
+- **Next.js 14+ (App Router)** desplegado como servidor en Vercel (sin `output: "export"`; habilita Route Handlers).
 - **TypeScript estricto** (`strict`, `noImplicitAny`, `strictNullChecks`, `exactOptionalPropertyTypes`).
 - **React 18**.
 - **Tailwind CSS 3.4+**.
@@ -38,8 +38,7 @@ npm install
 | Comando             | Descripción                                                        |
 |---------------------|--------------------------------------------------------------------|
 | `npm run dev`       | Servidor de desarrollo en http://localhost:3000                    |
-| `npm run build`     | Compila y genera el sitio estático en `out/`                       |
-| `npm run preview`   | Sirve el resultado estático de `out/`                              |
+| `npm run build`     | Compila la aplicación (páginas estáticas + Route Handlers dinámicos) |
 | `npm run start`     | Inicia Next.js en modo producción (tras `build`)                  |
 | `npm run typecheck` | Verificación de tipos (`tsc --noEmit`)                             |
 | `npm run lint`      | ESLint (`next lint`)                                               |
@@ -99,15 +98,32 @@ Cada himno muestra su tonalidad inicial (tomada de `{key: ...}`). Los controles 
 - La transposición es por himno y se reinicia al navegar; si un himno no declara tonalidad, se muestra `Desconocida` con el desplazamiento aplicado.
 - Controles accesibles: iconos de flecha decorativos con nombre accesible y foco visible.
 
-## Despliegue
+## Variables de entorno
 
-El sitio se exporta como estático en `out/`:
+Crea `.env.local` (nunca se sube a git) con:
 
 ```bash
-npm run build
+NEXT_PUBLIC_SUPABASE_URL=https/<ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<clave publicable>
+SUPABASE_SERVICE_ROLE_KEY=<clave service_role>   # SOLO servidor
 ```
 
-Puede desplegarse en **Vercel** o en cualquier hosting estático (el directorio de salida es `out/`). No requiere backend ni variables de entorno.
+`SUPABASE_SERVICE_ROLE_KEY` se usa únicamente en Route Handlers del servidor (gestión de usuarios, `lib/supabase/admin.ts`) y **nunca** debe exponerse al navegador ni registrarse en logs. En Vercel se agrega con:
+
+```bash
+vercel env add SUPABASE_SERVICE_ROLE_KEY
+```
+
+Elige el entorno correspondiente (development/preview/production) y verifica que la clave no aparezca en código cliente.
+
+## Despliegue
+
+El proyecto ya no se exporta como estático (`output: "export"` retirado): los Route Handlers de `/api/admin/**` exigen un servidor de aplicación. El despliegue objetivo es **Vercel (serverless)**:
+
+1. Configura las variables de entorno en Vercel (`vercel env add`, ver arriba).
+2. Despliega con `vercel` (o conecta el repositorio); `npm run build` se ejecuta automáticamente.
+
+`npm run preview` (servir `out/`) ya no aplica tras el cambio a serverless.
 
 ## Accesibilidad
 

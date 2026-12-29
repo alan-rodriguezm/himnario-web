@@ -49,6 +49,9 @@ export default function RepertoriosPage() {
             <Button variant="outline" asChild>
               <Link href="/repertorios/uso">Uso de himnos</Link>
             </Button>
+            <Button variant="outline" asChild>
+              <Link href="/repertorios/usuarios">Usuarios</Link>
+            </Button>
             <Button asChild>
               <Link href="/repertorios/nuevo">Nuevo repertorio</Link>
             </Button>

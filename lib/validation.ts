@@ -15,6 +15,7 @@ export function validateHymnInput(input: { number: number; title: string; key?: 
 export function validateRepertoireInput(input: SaveRepertoireInput): string | null {
   if (!input.event_name.trim()) return "El nombre del evento es requerido.";
   if (!input.event_date) return "La fecha del evento es requerida.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.event_date)) return "La fecha del evento es inválida.";
   if (!Array.isArray(input.items) || input.items.length < 1) return "Agrega al menos un himno.";
   const seen = new Set<string>();
   for (const item of input.items) {

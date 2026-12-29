@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { UserDirectoryEntry } from "@/lib/types";
+import { UserFacingError, safeErrorMessage } from "@/lib/errors";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 
 const PAGE_LIMIT = 50;
@@ -28,6 +30,8 @@ export default function AdminUsersPanel() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [grantingId, setGrantingId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -40,14 +44,16 @@ export default function AdminUsersPanel() {
       const res = await fetch(`/api/admin/users?${params.toString()}`, { headers: { Accept: "application/json" } });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(typeof body?.error === "string" ? body.error : "No se pudo cargar la lista de usuarios.");
+        // El contrato de la API define mensajes legibles en es-MX: seguros para el usuario.
+        throw new UserFacingError(typeof body?.error === "string" ? body.error : "No se pudo cargar la lista de usuarios.");
       }
       const entries = Array.isArray(body?.users) ? (body.users as UserDirectoryEntry[]) : [];
       setUsers((prev) => (cursor ? [...prev, ...entries] : entries));
       setNextCursor(typeof body?.nextCursor === "string" ? body.nextCursor : null);
       setState("ready");
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : String(err));
+      console.error("[admin-users] carga de usuarios:", err);
+      setLoadError(safeErrorMessage(err, "No se pudo cargar la lista de usuarios. Intenta de nuevo."));
       setState("error");
     }
   }, []);
@@ -62,32 +68,99 @@ export default function AdminUsersPanel() {
     return users.filter((user) => normalize(user.email).includes(q));
   }, [users, filter]);
 
+  // Selección válida: solo filas visibles sin privilegios (el filtro puede ocultar filas).
+  const selectableIds = useMemo(
+    () => filtered.filter((user) => !user.isAdmin).map((user) => user.id),
+    [filtered],
+  );
+  const selectedVisible = useMemo(
+    () => selectableIds.filter((id) => selected.has(id)),
+    [selectableIds, selected],
+  );
+  const allSelected = selectableIds.length > 0 && selectedVisible.length === selectableIds.length;
+  const someSelected = selectedVisible.length > 0;
+
+  const toggleRow = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setSelected((prev) => {
+      if (allSelected) return new Set([...prev].filter((id) => !selectableIds.includes(id)));
+      return new Set([...prev, ...selectableIds]);
+    });
+  };
+
+  const grantRequest = async (id: string): Promise<void> => {
+    const res = await fetch(`/api/admin/users/${encodeURIComponent(id)}/grant`, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      // El contrato de la API define mensajes legibles en es-MX: seguros para el usuario.
+      throw new UserFacingError(typeof body?.error === "string" ? body.error : "No se pudo otorgar el privilegio.");
+    }
+  };
+
+  const markAdmin = (ids: Iterable<string>) => {
+    const idSet = new Set(ids);
+    setUsers((prev) => prev.map((entry) => (idSet.has(entry.id) ? { ...entry, isAdmin: true } : entry)));
+  };
+
   const grant = async (user: UserDirectoryEntry) => {
     if (!confirm(`¿Otorgar privilegios de administrador a ${user.email}?`)) return;
     setGrantingId(user.id);
     setActionError(null);
     setActionNotice(null);
     try {
-      const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}/grant`, {
-        method: "POST",
-        headers: { Accept: "application/json" },
+      await grantRequest(user.id);
+      markAdmin([user.id]);
+      setSelected((prev) => {
+        const next = new Set(prev);
+        next.delete(user.id);
+        return next;
       });
-      const body = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(typeof body?.error === "string" ? body.error : "No se pudo otorgar el privilegio.");
-      }
-      setUsers((prev) =>
-        prev.map((entry) => (entry.id === user.id ? { ...entry, isAdmin: true } : entry)),
-      );
-      setActionNotice(
-        body?.alreadyAdmin
-          ? `${user.email} ya tenía privilegios de administrador.`
-          : `Se otorgaron privilegios de administrador a ${user.email}.`,
-      );
+      setActionNotice(`Se otorgaron privilegios de administrador a ${user.email}.`);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      console.error("[admin-users] otorgar privilegio:", err);
+      setActionError(safeErrorMessage(err, "No se pudo otorgar el privilegio. Intenta de nuevo."));
     } finally {
       setGrantingId(null);
+    }
+  };
+
+  const grantSelected = async () => {
+    const targets = filtered.filter((user) => selected.has(user.id) && !user.isAdmin);
+    if (targets.length === 0) return;
+    if (!confirm(`¿Otorgar privilegios de administrador a ${targets.length} usuario(s)?`)) return;
+    setBulkBusy(true);
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const results = await Promise.allSettled(targets.map((user) => grantRequest(user.id)));
+      const okUsers = targets.filter((_, i) => results[i].status === "fulfilled");
+      const failedUsers = targets.filter((_, i) => results[i].status !== "fulfilled");
+      markAdmin(okUsers.map((u) => u.id));
+      // Los que fallaron quedan seleccionados para reintentar sin volver a elegirlos.
+      setSelected(new Set(failedUsers.map((u) => u.id)));
+      const failedText =
+        failedUsers.length === 0
+          ? ""
+          : failedUsers.length <= 3
+            ? ` Error en: ${failedUsers.map((u) => u.email).join(", ")}.`
+            : ` Error en ${failedUsers.length} usuarios (siguen seleccionados para reintentar).`;
+      setActionNotice(`Privilegios otorgados a ${okUsers.length} usuario(s).${failedText}`);
+    } catch (err) {
+      console.error("[admin-users] otorgar masivo:", err);
+      setActionError(safeErrorMessage(err, "No se pudo otorgar los privilegios. Intenta de nuevo."));
+    } finally {
+      setBulkBusy(false);
     }
   };
 
@@ -149,32 +222,103 @@ export default function AdminUsersPanel() {
       )}
 
       {filtered.length > 0 && (
-        <ul className="space-y-2" aria-label="Usuarios existentes">
-          {filtered.map((user) => (
-            <li key={user.id}>
-              <Card className="flex flex-wrap items-center justify-between gap-2 p-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-slate-900">{user.email}</p>
-                  <p className="text-xs text-slate-500">Creado: {fmt(user.createdAt)}</p>
-                </div>
-                {user.isAdmin ? (
-                  <Badge>Administrador</Badge>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={grantingId === user.id}
-                    aria-label={`Otorgar admin a ${user.email}`}
-                    onClick={() => void grant(user)}
-                  >
-                    {grantingId === user.id ? "Otorgando…" : "Otorgar admin"}
-                  </Button>
-                )}
-              </Card>
-            </li>
-          ))}
-        </ul>
+        <>
+          {someSelected && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2"
+              role="status"
+              aria-live="polite"
+            >
+              <p className="text-sm font-medium text-blue-900">
+                {selectedVisible.length} usuario(s) seleccionado(s)
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" onClick={() => void grantSelected()} disabled={bulkBusy}>
+                  {bulkBusy ? "Otorgando…" : `Otorgar admin (${selectedVisible.length})`}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(new Set())} disabled={bulkBusy}>
+                  Limpiar selección
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Tabla de usuarios"
+            className="max-h-[65vh] overflow-auto rounded-md border border-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <table className="w-full border-collapse text-sm">
+              <caption className="sr-only">
+                Usuarios existentes con su estado de administrador
+              </caption>
+              <thead className="sticky top-0 z-10 bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-600">
+                <tr>
+                  <th scope="col" className="w-12 px-3 py-2">
+                    <Checkbox
+                      aria-label="Seleccionar todos los usuarios sin privilegios de esta vista"
+                      checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                      onCheckedChange={() => toggleAll()}
+                      disabled={selectableIds.length === 0 || bulkBusy}
+                    />
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Correo</th>
+                  <th scope="col" className="hidden px-3 py-2 font-semibold md:table-cell">Creado</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Privilegios</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {filtered.map((user) => (
+                  <tr key={user.id} className="hover:bg-slate-50">
+                    <td className="px-3 py-2 align-middle">
+                      <Checkbox
+                        checked={selected.has(user.id)}
+                        onCheckedChange={() => toggleRow(user.id)}
+                        disabled={user.isAdmin || bulkBusy}
+                        aria-label={
+                          user.isAdmin
+                            ? `${user.email} ya es administrador; no se puede seleccionar`
+                            : `Seleccionar ${user.email}`
+                        }
+                      />
+                    </td>
+                    <td className="break-all px-3 py-2 font-medium text-slate-900">{user.email}</td>
+                    <td className="hidden whitespace-nowrap px-3 py-2 text-slate-500 md:table-cell">{fmt(user.createdAt)}</td>
+                    <td className="px-3 py-2">
+                      {user.isAdmin ? (
+                        <Badge>Administrador</Badge>
+                      ) : (
+                        <span className="text-xs text-slate-500">Sin privilegios</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      {user.isAdmin ? (
+                        <span aria-hidden="true" className="text-slate-400">—</span>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={grantingId === user.id || bulkBusy}
+                          aria-label={`Otorgar admin a ${user.email}`}
+                          onClick={() => void grant(user)}
+                        >
+                          {grantingId === user.id ? "Otorgando…" : "Otorgar admin"}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="text-xs text-slate-500" role="status" aria-live="polite">
+            {filtered.length} usuario(s) en vista{nextCursor ? "" : " (lista completa)"}
+          </p>
+        </>
       )}
 
       {nextCursor && state === "ready" && (

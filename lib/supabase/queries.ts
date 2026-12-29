@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { HymnRecord, HymnUsageDetail, HymnUsageRow, HymnUsageSummary, Repertoire, RepertoireWithHymns, SaveRepertoireInput, ServiceLabel } from "@/lib/types";
 import { validateHymnInput, validateRepertoireInput } from "@/lib/validation";
 import { composeHymnBody, normalizeHymnBody } from "@/lib/hymnBody";
+import { UserFacingError } from "@/lib/errors";
 
 const supabase = () => createClient();
 
@@ -51,7 +52,7 @@ export async function createHymn(input: { number: number; title: string; key: st
   const key = input.key ?? "";
   const songBody = normalizeHymnBody(input.body ?? "");
   const validation = validateHymnInput({ ...input, title, body: songBody });
-  if (validation) throw new Error(validation);
+  if (validation) throw new UserFacingError(validation);
   const payload = { number: input.number, title, key, body: composeHymnBody({ title, key, body: songBody }) };
   const { data, error } = await supabase()
     .from("hymns")
@@ -67,7 +68,7 @@ export async function updateHymn(id: string, input: { number: number; title: str
   const key = input.key ?? "";
   const songBody = normalizeHymnBody(input.body ?? "");
   const validation = validateHymnInput({ ...input, title, body: songBody });
-  if (validation) throw new Error(validation);
+  if (validation) throw new UserFacingError(validation);
   const payload = { number: input.number, title, key, body: composeHymnBody({ title, key, body: songBody }) };
   const { data, error } = await supabase()
     .from("hymns")
@@ -119,7 +120,7 @@ export async function getRepertoireWithHymns(id: string): Promise<RepertoireWith
 
 export async function createRepertoire(input: SaveRepertoireInput): Promise<string> {
   const validation = validateRepertoireInput(input);
-  if (validation) throw new Error(validation);
+  if (validation) throw new UserFacingError(validation);
   const { data, error } = await supabase().rpc("create_repertoire", {
     p_event_name: input.event_name,
     p_event_date: input.event_date,
@@ -135,7 +136,7 @@ export async function updateRepertoire(
   expectedUpdatedAt?: string,
 ): Promise<void> {
   const validation = validateRepertoireInput(input);
-  if (validation) throw new Error(validation);
+  if (validation) throw new UserFacingError(validation);
   const { error } = expectedUpdatedAt
     ? await supabase().rpc("update_repertoire_with_version", {
         p_id: id,

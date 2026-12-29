@@ -6,6 +6,7 @@ import type { HymnRecord, RepertoireItemInput, SaveRepertoireInput, ServiceLabel
 import { getHymnUsageCounts, isSupabaseConfigured, listHymns } from "@/lib/supabase/queries";
 import { isAdmin } from "@/lib/supabase/auth";
 import { validateRepertoireInput } from "@/lib/validation";
+import { safeErrorMessage } from "@/lib/errors";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,7 +71,11 @@ export default function RepertoireForm({
     }
     void listHymns()
       .then(setHymns)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+      .catch((e) => {
+        // Detalle solo en consola de desarrollo; al usuario mensaje seguro.
+        console.error("[repertoire-form] carga del catálogo:", e);
+        setError("No se pudo cargar el catálogo de himnos. Intenta de nuevo.");
+      })
       .finally(() => setCatalogLoaded(true));
     void (async () => {
       const isAdminUser = await isAdmin().catch(() => false);
@@ -166,7 +171,10 @@ export default function RepertoireForm({
         setStale(true);
         setError("El repertorio cambió desde que lo abriste. Recarga la versión reciente antes de guardar para no sobrescribir cambios.");
       } else {
-        setError(err instanceof Error ? err.message : String(err));
+        // Detalle solo en consola de desarrollo; al usuario mensaje seguro
+        // (constitution: Seguridad de Aplicaciones — errores seguros al usuario).
+        console.error("[repertoire-form] guardado:", err);
+        setError(safeErrorMessage(err, "No se pudo guardar el repertorio. Revisa los datos e inténtalo de nuevo."));
       }
     } finally {
       setSaving(false);

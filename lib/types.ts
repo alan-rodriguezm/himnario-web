@@ -114,3 +114,11 @@ export interface HymnUsageSummary {
     usage_count: number;
   };
 }
+
+/** Entrada del directorio de usuarios (solo lectura, servidor; FR-019). */
+export interface UserDirectoryEntry {
+  id: string;
+  email: string;
+  createdAt: string;
+  isAdmin: boolean;
+}

@@ -84,8 +84,10 @@ export async function GET(request: Request): Promise<Response> {
 
     console.info(JSON.stringify({ event: "admin.users.list", actorId: auth.session.userId, targetId: null, status: 200 }));
     return Response.json({ users, nextCursor });
-  } catch {
-    console.info(JSON.stringify({ event: "admin.users.list", actorId: auth.session.userId, targetId: null, status: 500 }));
+  } catch (err) {
+    // Diagnóstico server-only: mensajes de error de Supabase/Postgres, sin datos de usuario.
+    const detail = err instanceof Error ? err.message.slice(0, 200) : "unknown";
+    console.error(JSON.stringify({ event: "admin.users.list", actorId: auth.session.userId, targetId: null, status: 500, error: detail }));
     return Response.json({ error: "No se pudo completar la solicitud." }, { status: 500 });
   }
 }

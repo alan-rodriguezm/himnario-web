@@ -8,6 +8,7 @@ const grantRoute = fs.readFileSync(new URL("../app/api/admin/users/[userId]/gran
 const adminClient = fs.readFileSync(new URL("../lib/supabase/admin.ts", import.meta.url), "utf8");
 const adminAuth = fs.readFileSync(new URL("../lib/admin-auth.ts", import.meta.url), "utf8");
 const rateLimit = fs.readFileSync(new URL("../lib/rate-limit.ts", import.meta.url), "utf8");
+const grantsMigration = fs.readFileSync(new URL("../supabase/migrations/010_service_role_grants.sql", import.meta.url), "utf8");
 
 const FORBIDDEN_FIELDS = ["user_metadata", "app_metadata", "password", "phone", "last_sign_in_at"];
 
@@ -85,4 +86,9 @@ test("el cliente service_role es exclusivo de servidor", () => {
   assert.match(adminClient, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(rateLimit, /60_000/);
   assert.match(rateLimit, /429/);
+});
+
+test("migración 010 otorga DML a service_role y fija default privileges", () => {
+  assert.match(grantsMigration, /grant all privileges on all tables in schema public to service_role/);
+  assert.match(grantsMigration, /alter default privileges in schema public grant all privileges on tables to service_role/);
 });

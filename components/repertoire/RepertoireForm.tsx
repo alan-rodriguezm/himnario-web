@@ -34,11 +34,19 @@ function normalize(value: string): string {
 
 function isStaleError(err: unknown): boolean {
   if (!err) return false;
-  if (typeof err === "object" && "message" in err) {
-    const message = String((err as { message?: unknown }).message ?? "");
-    return message.includes("stale_repertoire") || message.includes("P0001");
+  if (typeof err === "object") {
+    const fields = (err as Record<string, unknown>);
+    const candidates: string[] = [];
+    for (const key of ["message", "error", "detail", "code"]) {
+      const v = fields[key];
+      if (typeof v === "string") candidates.push(v);
+      else if (v != null) candidates.push(String(v));
+    }
+    // Respaldo: serializa todo el objeto para no perder el mensaje anidado.
+    candidates.push(JSON.stringify(err));
+    return candidates.some((s) => s.includes("stale_repertoire") || s.includes("P0001"));
   }
-  return String(err).includes("stale_repertoire");
+  return String(err).includes("stale_repertoire") || String(err).includes("P0001");
 }
 
 export default function RepertoireForm({

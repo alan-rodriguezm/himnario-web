@@ -38,6 +38,7 @@ Thumbs.db
 .agents/
 .claude/
 .opencode/
+skills-lock.json
 
 # Specifications
 specs/

@@ -36,30 +36,30 @@ export default function UsuariosPage() {
     };
   }, []);
 
-  if (status === "loading") return <Card className="p-4 text-sm text-slate-600">Verificando permisos…</Card>;
+  if (status === "loading") return <Card className="p-4 text-sm text-muted-foreground" role="status">Verificando permisos…</Card>;
   if (status === "denied") return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Usuarios</h1>
       <Alert>
         <AlertTitle>Acceso restringido</AlertTitle>
-        <AlertDescription>
+        <AlertDescription className="flex flex-col gap-2">
           <p>Necesitas iniciar sesión con una cuenta de administrador para gestionar usuarios.</p>
-          <p className="mt-2"><Link className="text-blue-700 underline" href="/repertorios">Volver a repertorios</Link></p>
+          <p><Link className="text-primary underline" href="/repertorios">Volver a repertorios</Link></p>
         </AlertDescription>
       </Alert>
     </div>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Usuarios</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-2xl font-bold text-foreground">Usuarios</h1>
+        <p className="text-sm text-muted-foreground">
           Lista de cuentas existentes. Solo se muestra el correo como dato de identificación.
         </p>
       </div>
       <AdminUsersPanel />
-      <Link className="text-blue-700 underline text-sm" href="/repertorios">← Volver a repertorios</Link>
+      <Link className="text-primary underline text-sm" href="/repertorios">← Volver a repertorios</Link>
     </div>
   );
 }

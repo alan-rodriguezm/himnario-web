@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { cn } from "@/lib/utils";
+
 type NavItem = {
   href: string;
   label: string;
@@ -31,13 +33,12 @@ export default function Navigation() {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={[
-                  "inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium underline-offset-2 transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2",
+                className={cn(
+                  "inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-foreground focus-visible:ring-offset-2",
                   active
-                    ? "bg-white/15 text-white underline"
-                    : "text-slate-200 hover:bg-white/10 hover:text-white",
-                ].join(" ")}
+                    ? "bg-header-foreground/15 text-header-foreground underline"
+                    : "text-header-foreground/70 hover:bg-header-foreground/10 hover:text-header-foreground"
+                )}
               >
                 {item.label}
               </Link>

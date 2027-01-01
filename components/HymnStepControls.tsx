@@ -27,9 +27,9 @@ export default function HymnStepControls({
         title="Anterior"
         onClick={onPrev}
         disabled={prevDisabled}
-        className="h-9 w-9"
+        className="size-9"
       >
-        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        <ChevronLeft aria-hidden="true" />
       </Button>
 
       <Button
@@ -40,9 +40,9 @@ export default function HymnStepControls({
         title="Siguiente"
         onClick={onNext}
         disabled={nextDisabled}
-        className="h-9 w-9"
+        className="size-9"
       >
-        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        <ChevronRight aria-hidden="true" />
       </Button>
     </div>
   );

@@ -1,30 +1,45 @@
 "use client";
 
-import { LogIn, LogOut } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { signInWithGoogle, signOut } from "@/lib/supabase/auth";
+import { getSession, signInWithGoogle, signOut } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/client";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AuthStatus() {
   const [email, setEmail] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const supabase = createClient();
     const load = async () => {
       try {
-        const { data } = await supabase.auth.getSession();
-        setEmail(data.session?.user?.email ?? null);
+        const session = await getSession();
+        setEmail(session?.user.email ?? null);
+        setAvatarUrl(session?.user.user_metadata?.avatar_url ?? null);
       } catch {
         setEmail(null);
+        setAvatarUrl(null);
       } finally {
         setLoading(false);
       }
     };
     void load();
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setEmail(session?.user?.email ?? null);
+      setEmail(session?.user.email ?? null);
+      setAvatarUrl(session?.user.user_metadata?.avatar_url ?? null);
       setLoading(false);
     });
     return () => {
@@ -33,7 +48,7 @@ export default function AuthStatus() {
   }, []);
 
   if (loading) {
-    return <div aria-label="Verificando sesión" className="h-9 w-9 animate-pulse rounded-md bg-white/10" />;
+    return <Skeleton role="status" aria-label="Verificando sesión" className="size-9 shrink-0 rounded-full bg-header-foreground/20" />;
   }
 
   if (!email) {
@@ -42,28 +57,49 @@ export default function AuthStatus() {
         size="icon"
         aria-label="Iniciar sesión"
         title="Iniciar sesión"
-        className="h-9 w-9 shrink-0 bg-white text-slate-900 hover:bg-slate-200"
+        className="size-9 shrink-0 bg-header-foreground text-header hover:bg-header-foreground/80 hover:text-header"
         onClick={() => void signInWithGoogle()}
       >
-        <LogIn className="h-4 w-4" aria-hidden="true" />
+        <UserRound aria-hidden="true" />
       </Button>
     );
   }
 
+  const initial = email.charAt(0).toUpperCase();
+
   return (
-    <Button
-      size="icon"
-      variant="outline"
-      aria-label="Cerrar sesión"
-      title={`Cerrar sesión (${email})`}
-      className="h-9 w-9 shrink-0 border-slate-500 bg-transparent text-slate-100 hover:bg-white/10 hover:text-white"
-      onClick={() =>
-        void signOut().then(() => {
-          window.location.assign("/");
-        })
-      }
-    >
-      <LogOut className="h-4 w-4" aria-hidden="true" />
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="Menú de sesión"
+          title={`Sesión: ${email}`}
+          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-header"
+        >
+          <Avatar className="size-9 border border-header-foreground/40">
+            {avatarUrl ? <AvatarImage src={avatarUrl} alt={`Foto de ${email}`} /> : null}
+            <AvatarFallback className="bg-header-foreground text-sm font-medium text-header">
+              {initial}
+            </AvatarFallback>
+          </Avatar>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-56">
+        <DropdownMenuLabel className="truncate font-normal">{email}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            onClick={() =>
+              void signOut().then(() => {
+                window.location.assign("/");
+              })
+            }
+          >
+            <LogOut aria-hidden="true" />
+            Cerrar sesión
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

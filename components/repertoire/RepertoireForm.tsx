@@ -11,7 +11,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
 import ServiceLabelBadge, { SERVICE_LABEL_OPTIONS } from "@/components/repertoire/ServiceLabelBadge";
 
 interface Props {
@@ -190,7 +194,7 @@ export default function RepertoireForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       {!isSupabaseConfigured() && (
         <Alert role="alert">
           <AlertTitle>Configuración requerida</AlertTitle>
@@ -200,7 +204,7 @@ export default function RepertoireForm({
       {error && (
         <Alert role="alert" variant="destructive">
           <AlertTitle>No se pudo guardar</AlertTitle>
-          <AlertDescription className="space-y-2">
+          <AlertDescription className="flex flex-col gap-2">
             <p>{error}</p>
             {stale && onReload && (
               <Button type="button" variant="outline" size="sm" onClick={onReload}>
@@ -210,155 +214,156 @@ export default function RepertoireForm({
           </AlertDescription>
         </Alert>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-slate-700" htmlFor="event_name">Nombre del evento</label>
-          <Input id="event_name" className="mt-1" value={eventName} onChange={(e) => setEventName(e.target.value)} required />
+      <FieldGroup className="gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field className="gap-1">
+            <FieldLabel htmlFor="event_name">Nombre del evento</FieldLabel>
+            <Input id="event_name" value={eventName} onChange={(e) => setEventName(e.target.value)} required />
+          </Field>
+          <Field className="gap-1">
+            <FieldLabel htmlFor="event_date">Fecha del evento</FieldLabel>
+            <Input id="event_date" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} required />
+          </Field>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700" htmlFor="event_date">Fecha del evento</label>
-          <Input id="event_date" type="date" className="mt-1" value={eventDate} onChange={(e) => setEventDate(e.target.value)} required />
-        </div>
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-slate-700" htmlFor="hymn_search">Buscar himno (número o título)</label>
-        <p className="text-xs text-slate-500">Escribe para ver coincidencias; un clic agrega el himno.</p>
-        <Input
-          ref={searchRef}
-          id="hymn_search"
-          className="mt-1"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ej. 120 o gracia"
-          autoComplete="off"
-        />
-        {query.trim() !== "" && (
-          <div className="mt-2 max-h-56 overflow-auto rounded-md border border-slate-200 bg-white" role="status" aria-live="polite" aria-label="Resultados de búsqueda">
-            {filtered.length === 0 ? (
-              <p className="p-2 text-sm text-slate-500">Sin resultados.</p>
-            ) : (
-              <ul>
-                {filtered.map((h) => {
-                  const added = items.some((i) => i.hymn_id === h.id);
-                  const uses = usageCounts[h.id];
-                  return (
-                    <li key={h.id} className="border-b border-slate-100 last:border-b-0">
-                      <button
-                        type="button"
-                        disabled={added}
-                        onClick={() => addHymn(h.id)}
-                        aria-label={added ? `${h.number}. ${h.title} (ya agregado)` : `Agregar ${h.number}. ${h.title}`}
-                        className="flex min-h-9 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 disabled:cursor-default disabled:opacity-60"
-                      >
-                        <span className="min-w-0">
-                          {h.number}. {h.title}
-                        </span>
-                        <span className="flex shrink-0 items-center gap-1.5">
-                          {admin && typeof uses === "number" && (
-                            <Badge variant="secondary" className="text-xs font-normal">Usado: {uses}</Badge>
-                          )}
-                          {added && <span className="text-xs font-medium text-slate-600">Agregado</span>}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        )}
-      </div>
-      <div>
-        <p className="text-sm font-medium text-slate-700" id="selected-count" role="status" aria-live="polite" aria-label="Himnos del repertorio">
-          Himnos del repertorio ({selected.length})
-        </p>
-        {selected.length === 0 ? (
-          <p className="mt-1 text-sm text-slate-500">Ningún himno seleccionado.</p>
-        ) : (
-          <ul className="mt-2 space-y-2">
-            {selected.map(({ item, hymn: h }, i) => {
-              const title = h ? `${h.number}. ${h.title}` : "Himno faltante";
-              const labelOpen = openLabelIndex === i;
-              return (
-                <li
-                  key={`${item.hymn_id}-${i}`}
-                  draggable={!saving}
-                  onDragStart={() => setDragIndex(i)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (dragIndex !== null) reorder(dragIndex, i);
-                    setDragIndex(null);
-                  }}
-                  onDragEnd={() => setDragIndex(null)}
-                >
-                  <Card className={`p-2 ${!h ? "border-amber-300 bg-amber-50" : ""}`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="font-mono text-xs text-slate-500">{i + 1}.</span>
-                        {h ? (
-                          repertoireId ? (
-                            <Link
-                              className="truncate text-sm font-medium text-blue-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-sm"
-                              href={`/repertorios/detalle/himno?rid=${encodeURIComponent(repertoireId)}&pos=${i + 1}`}
-                            >
-                              {title}
-                            </Link>
-                          ) : (
-                            <span className="truncate text-sm font-medium">{title}</span>
-                          )
-                        ) : (
-                          <span className="text-sm font-medium text-amber-900">
-                            {title} (eliminado del catálogo)
-                          </span>
-                        )}
-                        <ServiceLabelBadge label={item.service_label} />
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1">
-                        <Button type="button" variant="ghost" size="sm" className="min-h-9 min-w-9" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Subir ${title}`}>↑</Button>
-                        <Button type="button" variant="ghost" size="sm" className="min-h-9 min-w-9" onClick={() => move(i, 1)} disabled={i === selected.length - 1} aria-label={`Bajar ${title}`}>↓</Button>
-                        <Button
+        <Field className="gap-1">
+          <FieldLabel htmlFor="hymn_search">Buscar himno (número o título)</FieldLabel>
+          <FieldDescription>Escribe para ver coincidencias; un clic agrega el himno.</FieldDescription>
+          <Input
+            ref={searchRef}
+            id="hymn_search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Ej. 120 o gracia"
+            autoComplete="off"
+          />
+          {query.trim() !== "" && (
+            <div className="mt-2 max-h-56 overflow-auto rounded-md border border-border bg-card" role="status" aria-live="polite" aria-label="Resultados de búsqueda">
+              {filtered.length === 0 ? (
+                <p className="p-2 text-sm text-muted-foreground">Sin resultados.</p>
+              ) : (
+                <ul>
+                  {filtered.map((h) => {
+                    const added = items.some((i) => i.hymn_id === h.id);
+                    const uses = usageCounts[h.id];
+                    return (
+                      <li key={h.id} className="border-b border-border last:border-b-0">
+                        <button
                           type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="min-h-9"
-                          aria-expanded={labelOpen}
-                          aria-controls={`label-panel-${i}`}
-                          aria-label={`+ Etiqueta para ${title}`}
-                          onClick={() => setOpenLabelIndex(labelOpen ? null : i)}
+                          disabled={added}
+                          onClick={() => addHymn(h.id)}
+                          aria-label={added ? `${h.number}. ${h.title} (ya agregado)` : `Agregar ${h.number}. ${h.title}`}
+                          className="flex min-h-9 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-default disabled:opacity-60"
                         >
-                          {item.service_label ? "Etiqueta" : "+ Etiqueta"}
-                        </Button>
-                        <Button type="button" variant="ghost" size="sm" className="min-h-9 min-w-9" onClick={() => removeAt(i)} aria-label={`Quitar ${title}`}>×</Button>
+                          <span className="min-w-0">
+                            {h.number}. {h.title}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            {admin && typeof uses === "number" && (
+                              <Badge variant="secondary" className="text-xs font-normal">Usado: {uses}</Badge>
+                            )}
+                            {added && <Badge variant="secondary" className="text-xs font-normal">Agregado</Badge>}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </Field>
+        <div>
+          <p className="text-sm font-medium" id="selected-count" role="status" aria-live="polite" aria-label="Himnos del repertorio">
+            Himnos del repertorio ({selected.length})
+          </p>
+          {selected.length === 0 ? (
+            <p className="mt-1 text-sm text-muted-foreground">Ningún himno seleccionado.</p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-2">
+              {selected.map(({ item, hymn: h }, i) => {
+                const title = h ? `${h.number}. ${h.title}` : "Himno faltante";
+                const labelOpen = openLabelIndex === i;
+                return (
+                  <li
+                    key={`${item.hymn_id}-${i}`}
+                    draggable={!saving}
+                    onDragStart={() => setDragIndex(i)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (dragIndex !== null) reorder(dragIndex, i);
+                      setDragIndex(null);
+                    }}
+                    onDragEnd={() => setDragIndex(null)}
+                  >
+                    <Card className={cn("p-2", !h && "border-warning-border bg-warning text-warning-foreground")}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="font-mono text-xs text-muted-foreground">{i + 1}.</span>
+                          {h ? (
+                            repertoireId ? (
+                              <Link
+                                className="truncate rounded-sm text-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                href={`/repertorios/detalle/himno?rid=${encodeURIComponent(repertoireId)}&pos=${i + 1}`}
+                              >
+                                {title}
+                              </Link>
+                            ) : (
+                              <span className="truncate text-sm font-medium">{title}</span>
+                            )
+                          ) : (
+                            <span className="text-sm font-medium">
+                              {title} (eliminado del catálogo)
+                            </span>
+                          )}
+                          <ServiceLabelBadge label={item.service_label} />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Button type="button" variant="ghost" size="sm" className="min-h-9 min-w-9" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Subir ${title}`}>↑</Button>
+                          <Button type="button" variant="ghost" size="sm" className="min-h-9 min-w-9" onClick={() => move(i, 1)} disabled={i === selected.length - 1} aria-label={`Bajar ${title}`}>↓</Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-9"
+                            aria-expanded={labelOpen}
+                            aria-controls={`label-panel-${i}`}
+                            aria-label={`+ Etiqueta para ${title}`}
+                            onClick={() => setOpenLabelIndex(labelOpen ? null : i)}
+                          >
+                            {item.service_label ? "Etiqueta" : "+ Etiqueta"}
+                          </Button>
+                          <Button type="button" variant="ghost" size="sm" className="min-h-9 min-w-9" onClick={() => removeAt(i)} aria-label={`Quitar ${title}`}>×</Button>
+                        </div>
                       </div>
-                    </div>
-                    {labelOpen && (
-                      <div id={`label-panel-${i}`} className="mt-2 flex flex-wrap gap-1 border-t border-slate-200 pt-2">
-                        {SERVICE_LABEL_OPTIONS.map((opt) => {
-                          const value = (opt.value || null) as ServiceLabel | null;
-                          const active = item.service_label === value;
-                          return (
-                            <Button
-                              key={opt.value || "none"}
-                              type="button"
-                              size="sm"
-                              variant={active ? "secondary" : "ghost"}
-                              aria-pressed={active}
-                              onClick={() => setLabel(i, value)}
-                            >
-                              {opt.label}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+                      {labelOpen && (
+                        <div className="mt-2">
+                          <Separator />
+                          <ToggleGroup
+                            type="single"
+                            variant="outline"
+                            size="sm"
+                            className="mt-2 justify-start"
+                            aria-label="Etiqueta del himno"
+                            value={item.service_label ?? ""}
+                            onValueChange={(value) => setLabel(i, (value || null) as ServiceLabel | null)}
+                          >
+                            {SERVICE_LABEL_OPTIONS.map((opt) => (
+                              <ToggleGroupItem key={opt.value || "none"} value={opt.value}>
+                                {opt.label}
+                              </ToggleGroupItem>
+                            ))}
+                          </ToggleGroup>
+                        </div>
+                      )}
+                    </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving || !isSupabaseConfigured()}>
           {saving ? "Guardando…" : submitLabel}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ import HymnCrudActions, {
   nextHymnNumber,
   suggestBody,
 } from "./hymn-admin/HymnCrudActions";
-import type { HymnCrudMode, HymnCrudNotice, HymnForm } from "./hymn-admin/HymnCrudActions";
+import type { HymnCrudMode, HymnForm } from "./hymn-admin/HymnCrudActions";
 import HymnUsagePanel from "./hymn-admin/HymnUsagePanel";
 import HymnDisplay from "./HymnDisplay";
 import HymnNavigator from "./HymnNavigator";
@@ -47,8 +48,6 @@ export default function HymnApp() {
   const [formMode, setFormMode] = useState<HymnCrudMode>(null);
   const [form, setForm] = useState<HymnForm>({ number: "", title: "", key: "C", body: "" });
   const [formBusy, setFormBusy] = useState(false);
-  const [notice, setNotice] = useState<HymnCrudNotice>(null);
-  const [secondsLeft, setSecondsLeft] = useState(3);
 
   const [usageOpen, setUsageOpen] = useState(false);
   const [usageData, setUsageData] = useState<HymnUsageDetail | null>(null);
@@ -140,22 +139,6 @@ export default function HymnApp() {
     void isAdmin().then(setAdmin).catch(() => setAdmin(false));
   }, []);
 
-  useEffect(() => {
-    if (!notice) return;
-    setSecondsLeft(3);
-    const id = window.setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          window.clearInterval(id);
-          setNotice(null);
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [notice]);
-
   const selectedHymn =
     catalog?.hymns.find((h) => h.number === selectedNumber) ?? null;
   const selectedRecord = records.find((r) => r.number === selectedNumber) ?? null;
@@ -194,12 +177,17 @@ export default function HymnApp() {
     };
   }
 
-  const show = (kind: "success" | "error", text: string) => setNotice({ kind, text });
+  const show = (kind: "success" | "error", text: string) => {
+    if (kind === "success") {
+      toast.success(text, { duration: 3000 });
+    } else {
+      toast.error(text, { duration: 3000 });
+    }
+  };
 
   const openCreate = () => {
     if (!admin) return;
     setForm({ number: String(suggested), title: "", key: "C", body: suggestBody("C") });
-    setNotice(null);
     closeUsage();
     setFormMode("create");
   };
@@ -212,7 +200,6 @@ export default function HymnApp() {
       key: selectedRecord.key || "C",
       body: normalizeHymnBody(selectedRecord.body),
     });
-    setNotice(null);
     closeUsage();
     setFormMode("edit");
   };
@@ -280,15 +267,12 @@ export default function HymnApp() {
       mode={formMode}
       form={form}
       busy={formBusy}
-      notice={notice}
-      secondsLeft={secondsLeft}
       selectedRecord={selectedRecord}
       onFormChange={setForm}
       onOpenCreate={openCreate}
       onOpenEdit={openEdit}
       onDelete={() => void remove()}
       onClose={closeForm}
-      onNoticeClose={() => setNotice(null)}
       onSubmit={(e) => void submitForm(e)}
     />
   ) : null;
@@ -330,19 +314,19 @@ export default function HymnApp() {
         />
       )}
     >
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         {status === "error" ? (
           <Alert variant="destructive">
             <AlertTitle>Error</AlertTitle>
-            <AlertDescription>
+            <AlertDescription className="flex flex-col gap-2">
               <p>{errorMsg}</p>
-              {errorHint && <p className="text-xs text-slate-500 mt-1">{errorHint}</p>}
+              {errorHint && <p className="mt-1 text-xs text-muted-foreground">{errorHint}</p>}
             </AlertDescription>
           </Alert>
         ) : null}
 
         {status === "loading" ? (
-          <Card className="p-4 text-sm text-slate-600">Cargando himnos…</Card>
+          <Card className="p-4 text-sm text-muted-foreground">Cargando himnos…</Card>
         ) : null}
 
         {formMode !== null ? (

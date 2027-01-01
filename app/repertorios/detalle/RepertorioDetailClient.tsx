@@ -9,8 +9,9 @@ import ServiceLabelBadge from "@/components/repertoire/ServiceLabelBadge";
 import { getRepertoireWithHymns, updateRepertoire, deleteRepertoire } from "@/lib/supabase/queries";
 import { isAdmin } from "@/lib/supabase/auth";
 import type { RepertoireWithHymns, ServiceLabel } from "@/lib/types";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 function fmt(date: string) {
   return new Date(date + "T00:00:00").toLocaleDateString("es-MX", { year: "numeric", month: "long", day: "numeric" });
@@ -102,9 +103,29 @@ export default function RepertorioDetailClient() {
     void isAdmin().then(setAdmin);
   }, [id, load]);
 
-  if (loading) return <Card className="p-4">Cargando…</Card>;
-  if (error) return <Card className="p-4 text-red-700" role="alert">Error: {error}</Card>;
-  if (!rep) return <Card className="p-4">Repertorio no encontrado. <Link className="text-blue-700 underline" href="/repertorios">Volver</Link></Card>;
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-2" role="status" aria-label="Cargando repertorio">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    );
+  }
+  if (error) return (
+    <Alert variant="destructive" role="alert">
+      <AlertTitle>No se pudo cargar el repertorio</AlertTitle>
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
+  );
+  if (!rep) return (
+    <Alert>
+      <AlertTitle>Repertorio no encontrado</AlertTitle>
+      <AlertDescription>
+        <Link className="text-primary underline" href="/repertorios">Volver a repertorios</Link>
+      </AlertDescription>
+    </Alert>
+  );
 
   const onDelete = async () => {
     if (!confirm("¿Eliminar este repertorio? Esta acción no se puede deshacer.")) return;
@@ -128,18 +149,18 @@ export default function RepertorioDetailClient() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{rep.event_name}</h1>
-          <p className="text-slate-700">{fmt(rep.event_date)}</p>
-          <p className="text-xs text-slate-500">Creado: {new Date(rep.created_at).toLocaleString("es-MX")}</p>
-          <p className="text-xs text-slate-500">Actualizado: {new Date(rep.updated_at).toLocaleString("es-MX")}</p>
+          <p className="text-foreground">{fmt(rep.event_date)}</p>
+          <p className="text-xs text-muted-foreground">Creado: {new Date(rep.created_at).toLocaleString("es-MX")}</p>
+          <p className="text-xs text-muted-foreground">Actualizado: {new Date(rep.updated_at).toLocaleString("es-MX")}</p>
         </div>
         {admin && (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => void onCopy()} className="gap-1.5">
-              {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+              {copied ? <Check data-icon="inline-start" aria-hidden="true" /> : <Copy data-icon="inline-start" aria-hidden="true" />}
               {copied ? "Copiado" : "Copiar"}
             </Button>
             {!editing && (
@@ -153,7 +174,7 @@ export default function RepertorioDetailClient() {
       </div>
 
       {editing ? (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">Editar repertorio</h2>
           <RepertoireForm
             key={rep.updated_at}
@@ -178,25 +199,25 @@ export default function RepertorioDetailClient() {
           />
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Himnos</h2>
-          <p className="text-sm text-slate-600">Toca un himno para ver los acordes.</p>
-          <ol className="space-y-2">
+          <p className="text-sm text-muted-foreground">Toca un himno para ver los acordes.</p>
+          <ol className="flex flex-col gap-2">
             {rep.items.map((item, idx) => (
-              <li key={`${rep.id}-${item.position}-${idx}`} className="rounded-md border border-slate-200 bg-white p-3">
+              <li key={`${rep.id}-${item.position}-${idx}`} className="rounded-md border border-border bg-card p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-slate-500">{item.position}.</span>
+                  <span className="font-mono text-muted-foreground">{item.position}.</span>
                   {item.hymn ? (
                     <Link
-                      className="font-medium text-blue-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-sm"
+                      className="rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       href={`/repertorios/detalle/himno?rid=${encodeURIComponent(rep.id)}&pos=${item.position}`}
                     >
                       {item.hymn.number}. {item.hymn.title}
                     </Link>
                   ) : (
-                    <span className="font-medium text-amber-800">Himno faltante (eliminado del catálogo)</span>
+                    <span className="font-medium text-warning-foreground">Himno faltante (eliminado del catálogo)</span>
                   )}
-                  {item.hymn?.key ? <span className="text-sm text-slate-500">({item.hymn.key})</span> : null}
+                  {item.hymn?.key ? <span className="text-sm text-muted-foreground">({item.hymn.key})</span> : null}
                   <ServiceLabelBadge label={item.service_label} />
                 </div>
               </li>
@@ -205,7 +226,7 @@ export default function RepertorioDetailClient() {
         </div>
       )}
 
-      <Link className="text-blue-700 underline text-sm" href="/repertorios">← Volver a repertorios</Link>
+      <Link className="text-primary underline text-sm" href="/repertorios">← Volver a repertorios</Link>
     </div>
   );
 }

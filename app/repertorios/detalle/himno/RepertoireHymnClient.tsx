@@ -10,7 +10,9 @@ import ServiceLabelBadge from "@/components/repertoire/ServiceLabelBadge";
 import { getRepertoireWithHymns } from "@/lib/supabase/queries";
 import type { RepertoireWithHymns } from "@/lib/types";
 import { parseCatalog } from "@/lib/parser";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RepertoireHymnClient() {
   const searchParams = useSearchParams();
@@ -55,9 +57,28 @@ ${current.hymn.body ?? ""}`;
     router.push(`/repertorios/detalle/himno?rid=${encodeURIComponent(rep.id)}&pos=${nextPos}`);
   };
 
-  if (loading) return <Card className="p-4">Cargando…</Card>;
-  if (error) return <Card className="p-4 text-red-700" role="alert">Error: {error}</Card>;
-  if (!rid || !rep) return <Card className="p-4">Repertorio no encontrado. <Link className="text-blue-700 underline" href="/repertorios">Volver</Link></Card>;
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-2" role="status" aria-label="Cargando himno">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+  if (error) return (
+    <Alert variant="destructive" role="alert">
+      <AlertTitle>No se pudo cargar el repertorio</AlertTitle>
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
+  );
+  if (!rid || !rep) return (
+    <Alert>
+      <AlertTitle>Repertorio no encontrado</AlertTitle>
+      <AlertDescription>
+        <Link className="text-primary underline" href="/repertorios">Volver a repertorios</Link>
+      </AlertDescription>
+    </Alert>
+  );
 
   const navigator = (
     <HymnStepControls
@@ -69,20 +90,20 @@ ${current.hymn.body ?? ""}`;
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-1">
-          <Link className="inline-flex items-center gap-1 text-sm text-blue-700 underline" href={`/repertorios/detalle?id=${encodeURIComponent(rep.id)}`}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <div className="flex flex-col gap-1">
+          <Link className="inline-flex items-center gap-1 text-sm text-primary underline" href={`/repertorios/detalle?id=${encodeURIComponent(rep.id)}`}>
+            <ArrowLeft className="size-4" aria-hidden="true" />
             {rep.event_name}
           </Link>
-          <p className="text-xs text-slate-500">Posición {Math.min(Math.max(pos, 1), Math.max(maxPos, 1))} de {maxPos}</p>
+          <p className="text-xs text-muted-foreground">Posición {Math.min(Math.max(pos, 1), Math.max(maxPos, 1))} de {maxPos}</p>
         </div>
       </div>
 
       {!current ? (
-        <Card className="bg-amber-50 border-amber-200 text-amber-900" role="status">
-          <CardHeader className="space-y-0 border-b border-amber-200 pb-3">
+        <Card className="border-warning-border bg-warning text-warning-foreground" role="status">
+          <CardHeader className="gap-0 border-b border-warning-border pb-3">
             <header className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="text-xl font-semibold">Posición no encontrada en este repertorio.</h1>
               {navigator}
@@ -91,7 +112,7 @@ ${current.hymn.body ?? ""}`;
         </Card>
       ) : !current.hymn ? (
         <Card role="status">
-          <CardHeader className="space-y-0 border-b pb-3">
+          <CardHeader className="gap-0 border-b pb-3">
             <header className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-semibold">Himno faltante</h1>
@@ -100,7 +121,9 @@ ${current.hymn.body ?? ""}`;
               {navigator}
             </header>
           </CardHeader>
-          <p className="px-6 pb-4 text-slate-700">El himno de esta posición fue eliminado del catálogo.</p>
+          <CardContent className="text-muted-foreground">
+            El himno de esta posición fue eliminado del catálogo.
+          </CardContent>
         </Card>
       ) : (
         <HymnDisplay

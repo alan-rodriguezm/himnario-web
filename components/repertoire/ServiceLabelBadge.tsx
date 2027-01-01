@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import type { ServiceLabel } from "@/lib/types";
 
 export const SERVICE_LABEL_OPTIONS: Array<{ value: ServiceLabel | ""; label: string }> = [
@@ -8,9 +10,9 @@ export const SERVICE_LABEL_OPTIONS: Array<{ value: ServiceLabel | ""; label: str
 ];
 
 const LABEL_META: Record<ServiceLabel, { label: string; className: string }> = {
-  santa_cena: { label: "Santa Cena", className: "bg-blue-100 text-blue-800 border-blue-200" },
-  ofrenda: { label: "Ofrenda", className: "bg-amber-100 text-amber-900 border-amber-200" },
-  final: { label: "Final", className: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+  santa_cena: { label: "Santa Cena", className: "border-info-border bg-info text-info-foreground" },
+  ofrenda: { label: "Ofrenda", className: "border-warning-border bg-warning text-warning-foreground" },
+  final: { label: "Final", className: "border-success-border bg-success text-success-foreground" },
 };
 
 export function serviceLabelText(value: ServiceLabel | null | undefined): string | null {
@@ -22,8 +24,8 @@ export default function ServiceLabelBadge({ label }: { label: ServiceLabel | nul
   if (!label) return null;
   const meta = LABEL_META[label];
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${meta.className}`}>
+    <Badge variant="outline" className={cn("rounded-full font-medium", meta.className)}>
       {meta.label}
-    </span>
+    </Badge>
   );
 }

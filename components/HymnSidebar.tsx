@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { PanelLeftClose } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import HymnSearch from "./HymnSearch";
 import type { Hymn } from "../lib/types";
 
@@ -29,7 +30,7 @@ export default function HymnSidebar({
   }, [selectedNumber, showCatalog, hymns]);
 
   return (
-    <div className="divide-y divide-slate-200">
+    <div className="divide-y divide-border">
       <div className="p-3">
         <div className="mb-2 flex items-center gap-2">
           <div className="min-w-0 flex-1">
@@ -49,9 +50,9 @@ export default function HymnSidebar({
             aria-expanded={true}
             title="Ocultar barra lateral"
             onClick={onCollapse}
-            className="mt-0.5 h-9 w-9 shrink-0 self-start text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            className="mt-0.5 size-9 shrink-0 self-start text-muted-foreground hover:text-foreground"
           >
-            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+            <PanelLeftClose aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -61,9 +62,9 @@ export default function HymnSidebar({
           <h2 id="catalog-heading" className="sr-only">
             Catálogo
           </h2>
-          <p className="mb-2 text-xs text-slate-500">{hymns.length} en catálogo</p>
+          <p className="mb-2 text-xs text-muted-foreground">{hymns.length} en catálogo</p>
           <ul
-            className="max-h-72 overflow-y-auto rounded-md border border-slate-200 lg:max-h-[calc(100vh-10rem)]"
+            className="max-h-72 overflow-y-auto rounded-md border border-border lg:max-h-[calc(100vh-10rem)]"
             aria-label="Lista de himnos"
           >
             {hymns.map((hymn) => {
@@ -77,15 +78,14 @@ export default function HymnSidebar({
                     onClick={() => {
                       if (hymn.number !== null) onSelect(hymn.number);
                     }}
-                    className={[
-                      "flex w-full items-center gap-2 border-b border-slate-100 px-2 py-1.5 text-left text-sm last:border-b-0",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-700",
+                    className={cn(
+                      "flex w-full items-center gap-2 border-b border-border px-2 py-1.5 text-left text-sm last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
                       active
-                        ? "bg-blue-50 font-semibold text-blue-800"
-                        : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
-                    ].join(" ")}
+                        ? "bg-info font-semibold text-info-foreground"
+                        : "text-foreground hover:bg-accent hover:text-accent-foreground"
+                    )}
                   >
-                    <span className="w-9 shrink-0 text-right font-mono text-xs text-slate-500">
+                    <span className="w-9 shrink-0 text-right font-mono text-xs text-muted-foreground">
                       {hymn.number}
                     </span>
                     <span className="truncate">{hymn.title || "(Sin título)"}</span>

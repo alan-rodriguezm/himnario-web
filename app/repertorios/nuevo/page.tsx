@@ -39,24 +39,24 @@ export default function NuevoRepertorioPage() {
     };
   }, []);
 
-  if (status === "loading") return <Card className="p-4 text-sm text-slate-600">Verificando permisos…</Card>;
+  if (status === "loading") return <Card className="p-4 text-sm text-muted-foreground" role="status">Verificando permisos…</Card>;
   if (status === "denied") return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Nuevo repertorio</h1>
       <Alert>
         <AlertTitle>Acceso restringido</AlertTitle>
-        <AlertDescription>
+        <AlertDescription className="flex flex-col gap-2">
           <p>Necesitas iniciar sesión con una cuenta de administrador para crear repertorios.</p>
-          <p className="mt-2"><Link className="text-blue-700 underline" href="/repertorios">Volver a repertorios</Link></p>
+          <p><Link className="text-primary underline" href="/repertorios">Volver a repertorios</Link></p>
         </AlertDescription>
       </Alert>
     </div>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Nuevo repertorio</h1>
-      <p className="text-sm text-slate-600">Completa los datos y selecciona al menos un himno.</p>
+      <p className="text-sm text-muted-foreground">Completa los datos y selecciona al menos un himno.</p>
       <RepertoireForm
         submitLabel="Crear repertorio"
         onSubmit={async (input) => {

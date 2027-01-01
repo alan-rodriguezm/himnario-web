@@ -31,12 +31,12 @@ export default function HymnUsagePanel({
       hidden={!open}
       role="region"
       aria-label={`Uso en repertorios de ${hymnLabel}`}
-      className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm"
+      className="mt-3 rounded-md border border-border bg-muted/50 p-3 text-sm"
     >
       {loading && <p role="status">Cargando…</p>}
 
       {!loading && error && (
-        <p role="alert" className="text-red-800">{error}</p>
+        <p role="alert" className="text-destructive">{error}</p>
       )}
 
       {!loading && !error && data && data.repertoires.length === 0 && (
@@ -46,13 +46,13 @@ export default function HymnUsagePanel({
       {!loading && !error && data && data.repertoires.length > 0 && (
         <>
           <p className="font-medium">{data.usage_count} repertorio(s)</p>
-          <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white" aria-label={`Repertorios donde se usó ${hymnLabel}`}>
+          <ul className="mt-2 divide-y divide-border rounded-md border border-border bg-card" aria-label={`Repertorios donde se usó ${hymnLabel}`}>
             {data.repertoires.map((r) => (
               <li key={r.repertoire_id} className="flex flex-wrap items-center justify-between gap-2 p-2">
-                <Link className="font-medium text-blue-800 underline-offset-2 hover:underline" href={`/repertorios/detalle?id=${encodeURIComponent(r.repertoire_id)}`}>
+                <Link className="font-medium text-primary underline-offset-2 hover:underline" href={`/repertorios/detalle?id=${encodeURIComponent(r.repertoire_id)}`}>
                   {r.event_name}
                 </Link>
-                <span className="text-slate-600">{fmtDate(r.event_date)}</span>
+                <span className="text-muted-foreground">{fmtDate(r.event_date)}</span>
               </li>
             ))}
           </ul>

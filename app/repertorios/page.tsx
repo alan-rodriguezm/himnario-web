@@ -9,7 +9,9 @@ import type { Repertoire } from "@/lib/types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 
 export default function RepertoriosPage() {
   const [items, setItems] = useState<Repertoire[]>([]);
@@ -39,25 +41,28 @@ export default function RepertoriosPage() {
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Repertorios</h1>
-          <p className="text-sm text-slate-600">Programa de himnos por evento</p>
-        </div>
-        {admin && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" asChild>
-              <Link href="/repertorios/uso">Uso de himnos</Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href="/repertorios/usuarios">Usuarios</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/repertorios/nuevo">Nuevo repertorio</Link>
-            </Button>
+    <div className="flex flex-col gap-4">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Repertorios</h1>
+            <p className="text-sm text-muted-foreground">Programa de himnos por evento</p>
           </div>
-        )}
+          {admin && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" asChild>
+                <Link href="/repertorios/uso">Uso de himnos</Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/repertorios/usuarios">Usuarios</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/repertorios/nuevo">Nuevo repertorio</Link>
+              </Button>
+            </div>
+          )}
+        </div>
+        <Separator className="mt-3" />
       </div>
 
       {error && (
@@ -68,16 +73,16 @@ export default function RepertoriosPage() {
       )}
 
       <Card className="p-4">
-        <label className="mb-2 block text-sm font-medium text-slate-700" htmlFor="q">
-          Buscar por nombre o fecha
-        </label>
-        <Input
-          id="q"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Ej. domingo, 2026-03"
-          autoComplete="off"
-        />
+        <Field className="gap-1">
+          <FieldLabel htmlFor="q">Buscar por nombre o fecha</FieldLabel>
+          <Input
+            id="q"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Ej. domingo, 2026-03"
+            autoComplete="off"
+          />
+        </Field>
       </Card>
 
       <RepertoireList items={filtered} loading={loading} />

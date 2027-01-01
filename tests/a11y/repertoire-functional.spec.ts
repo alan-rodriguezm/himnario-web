@@ -69,7 +69,13 @@ async function mockCatalog(page: Page): Promise<void> {
   });
 }
 
-async function mockRepertoireDetail(page: Page, updatedAt: string = REPERTOIRE.updated_at, items: any[] = []): Promise<void> {
+interface MockDetailItem {
+  hymn_id: string;
+  service_label?: string | null;
+  hymn?: unknown;
+}
+
+async function mockRepertoireDetail(page: Page, updatedAt: string = REPERTOIRE.updated_at, items: MockDetailItem[] = []): Promise<void> {
   await page.route("**/rest/v1/repertoires*", async (route) => {
     const url = new URL(route.request().url());
     // Solicitud por ID (filtro de Supabase: ?id=eq.xxx) — usada por getRepertoireWithHymns
@@ -99,7 +105,7 @@ async function mockRepertoireDetail(page: Page, updatedAt: string = REPERTOIRE.u
   });
 }
 
-async function openDetailAsAdmin(page: Page, items: any[] = []): Promise<void> {
+async function openDetailAsAdmin(page: Page, items: MockDetailItem[] = []): Promise<void> {
   await setSessionCookie(page, "admin-1", "admin@example.com");
   await mockCatalog(page);
   await mockRepertoireDetail(page, REPERTOIRE.updated_at, items);

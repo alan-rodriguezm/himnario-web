@@ -55,13 +55,18 @@ test("búsqueda accesible: foco, conteo en aria-live, selección por teclado y E
   await expect(page.getByRole("heading", { name: "DULCE COMUNIÓN" })).toBeVisible();
 });
 
-test("navegador: selector y botones anterior/siguiente operables por teclado", async ({
+test("navegador sin selector de himnos: solo anterior/siguiente operables por teclado en la cabecera", async ({
   page,
 }) => {
   await waitForCatalog(page);
 
-  const prev = page.getByRole("button", { name: "Anterior" });
-  const next = page.getByRole("button", { name: "Siguiente" });
+  const display = page.locator("article#hymn-display");
+  const nav = display.getByRole("group", { name: "Navegación de himnos" });
+  await expect(nav).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Seleccionar número de himno" })).toHaveCount(0);
+
+  const prev = nav.getByRole("button", { name: "Anterior" });
+  const next = nav.getByRole("button", { name: "Siguiente" });
   await expect(prev).toBeDisabled();
   await expect(next).toBeEnabled();
 
@@ -72,23 +77,6 @@ test("navegador: selector y botones anterior/siguiente operables por teclado", a
   await expect(page.getByRole("heading", { name: "DULCE COMUNIÓN" })).toBeVisible();
   await expect(prev).toBeEnabled();
 
-  // Selector de número por teclado: abrir, mover con flechas y seleccionar
-  const trigger = page.getByRole("combobox", {
-    name: "Seleccionar número de himno",
-  });
-  await expect(trigger).toBeVisible();
-  await trigger.focus();
-  await expect(trigger).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("listbox")).toBeVisible();
-  await expect(
-    page.getByRole("option", { name: /^2 —/ })
-  ).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(
-    page.getByRole("option", { name: /^3 —/ })
-  ).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("listbox")).toBeHidden();
-  await expect(page.getByRole("heading", { name: "TODO A CRISTO YO ME RINDO" })).toBeVisible();
+  // El grupo permanece en la cabecera del himno, junto al título
+  await expect(display.locator("header").getByRole("group", { name: "Navegación de himnos" })).toBeVisible();
 });

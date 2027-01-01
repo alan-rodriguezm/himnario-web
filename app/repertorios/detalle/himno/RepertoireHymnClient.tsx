@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import HymnDisplay from "@/components/HymnDisplay";
+import HymnStepControls from "@/components/HymnStepControls";
 import ServiceLabelBadge from "@/components/repertoire/ServiceLabelBadge";
 import { getRepertoireWithHymns } from "@/lib/supabase/queries";
 import type { RepertoireWithHymns } from "@/lib/types";
 import { parseCatalog } from "@/lib/parser";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 
 export default function RepertoireHymnClient() {
   const searchParams = useSearchParams();
@@ -59,6 +59,15 @@ ${current.hymn.body ?? ""}`;
   if (error) return <Card className="p-4 text-red-700" role="alert">Error: {error}</Card>;
   if (!rid || !rep) return <Card className="p-4">Repertorio no encontrado. <Link className="text-blue-700 underline" href="/repertorios">Volver</Link></Card>;
 
+  const navigator = (
+    <HymnStepControls
+      onPrev={() => go(pos - 1)}
+      onNext={() => go(pos + 1)}
+      prevDisabled={!hasPrev}
+      nextDisabled={!hasNext}
+    />
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -69,41 +78,40 @@ ${current.hymn.body ?? ""}`;
           </Link>
           <p className="text-xs text-slate-500">Posición {Math.min(Math.max(pos, 1), Math.max(maxPos, 1))} de {maxPos}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={() => go(pos - 1)} disabled={!hasPrev} aria-label="Himno anterior">
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Anterior</span>
-          </Button>
-          <Button type="button" variant="secondary" size="sm" onClick={() => go(pos + 1)} disabled={!hasNext} aria-label="Himno siguiente">
-            <span className="hidden sm:inline">Siguiente</span>
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
       </div>
 
       {!current ? (
-        <Card className="p-4 text-amber-900 bg-amber-50 border-amber-200" role="status">Posición no encontrada en este repertorio.</Card>
+        <Card className="bg-amber-50 border-amber-200 text-amber-900" role="status">
+          <CardHeader className="space-y-0 border-b border-amber-200 pb-3">
+            <header className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="text-xl font-semibold">Posición no encontrada en este repertorio.</h1>
+              {navigator}
+            </header>
+          </CardHeader>
+        </Card>
       ) : !current.hymn ? (
-        <Card className="space-y-2 p-4" role="status">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold">Himno faltante</h1>
-            <ServiceLabelBadge label={current.service_label} />
-          </div>
-          <p className="text-slate-700">El himno de esta posición fue eliminado del catálogo.</p>
+        <Card role="status">
+          <CardHeader className="space-y-0 border-b pb-3">
+            <header className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-semibold">Himno faltante</h1>
+                <ServiceLabelBadge label={current.service_label} />
+              </div>
+              {navigator}
+            </header>
+          </CardHeader>
+          <p className="px-6 pb-4 text-slate-700">El himno de esta posición fue eliminado del catálogo.</p>
         </Card>
       ) : (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <ServiceLabelBadge label={current.service_label} />
-          </div>
-          <HymnDisplay
-            hymn={parsed ?? { number: current.hymn.number, title: current.hymn.title, key: current.hymn.key ?? "", lyrics: "", chords: [], segments: [], valid: true, issues: [] }}
-            offset={offset}
-            onUp={() => setOffset((v) => v + 1)}
-            onDown={() => setOffset((v) => v - 1)}
-            onReset={() => setOffset(0)}
-          />
-        </div>
+        <HymnDisplay
+          hymn={parsed ?? { number: current.hymn.number, title: current.hymn.title, key: current.hymn.key ?? "", lyrics: "", chords: [], segments: [], valid: true, issues: [] }}
+          offset={offset}
+          onUp={() => setOffset((v) => v + 1)}
+          onDown={() => setOffset((v) => v - 1)}
+          onReset={() => setOffset(0)}
+          navigator={navigator}
+          titleBadge={<ServiceLabelBadge label={current.service_label} />}
+        />
       )}
     </div>
   );

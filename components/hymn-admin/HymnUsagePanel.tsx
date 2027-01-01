@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import { Card } from "@/components/ui/card";
-import { getHymnUsageDetail } from "@/lib/supabase/queries";
 import type { HymnUsageDetail } from "@/lib/types";
 
 function fmtDate(date: string) {
@@ -15,67 +12,52 @@ function fmtDate(date: string) {
   });
 }
 
-export default function HymnUsagePanel({ hymnId, hymnLabel }: { hymnId: string; hymnLabel: string }) {
-  const [data, setData] = useState<HymnUsageDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    void (async () => {
-      try {
-        const detail = await getHymnUsageDetail(hymnId);
-        if (!cancelled) setData(detail);
-      } catch (e) {
-        console.error("[hymn-admin] uso de himnos:", e);
-        if (!cancelled) setError("No se pudo cargar el uso de himnos. Intenta de nuevo.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [hymnId]);
-
+export default function HymnUsagePanel({
+  open,
+  loading,
+  error,
+  data,
+  hymnLabel,
+}: {
+  open: boolean;
+  loading: boolean;
+  error: string | null;
+  data: HymnUsageDetail | null;
+  hymnLabel: string;
+}) {
   return (
-    <Card className="p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-base font-semibold">Uso en repertorios</h3>
-        <p className="text-sm text-slate-600">
-          {loading ? "Cargando…" : `${data?.usage_count ?? 0} repertorio(s)`}
-        </p>
-      </div>
-      <p className="mt-1 text-sm text-slate-600">
-        Trazabilidad de <span className="font-medium">{hymnLabel}</span>.
-      </p>
+    <div
+      id="hymn-usage-detail"
+      hidden={!open}
+      role="region"
+      aria-label={`Uso en repertorios de ${hymnLabel}`}
+      className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm"
+    >
+      {loading && <p role="status">Cargando…</p>}
 
-      {error && (
-        <p className="mt-3 rounded-md border border-red-200 bg-red-50 p-2 text-sm text-red-800" role="alert">
-          No se pudo cargar el uso: {error}
-        </p>
+      {!loading && error && (
+        <p role="alert" className="text-red-800">{error}</p>
       )}
 
       {!loading && !error && data && data.repertoires.length === 0 && (
-        <p className="mt-3 text-sm text-slate-600" role="status">
-          Este himno aún no se ha usado en repertorios.
-        </p>
+        <p role="status">Este himno aún no se ha usado en repertorios.</p>
       )}
 
       {!loading && !error && data && data.repertoires.length > 0 && (
-        <ul className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200" aria-label={`Repertorios donde se usó ${hymnLabel}`}>
-          {data.repertoires.map((r) => (
-            <li key={r.repertoire_id} className="flex flex-wrap items-center justify-between gap-2 p-2 text-sm">
-              <Link className="font-medium text-blue-800 underline-offset-2 hover:underline" href={`/repertorios/detalle?id=${encodeURIComponent(r.repertoire_id)}`}>
-                {r.event_name}
-              </Link>
-              <span className="text-slate-600">{fmtDate(r.event_date)}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="font-medium">{data.usage_count} repertorio(s)</p>
+          <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white" aria-label={`Repertorios donde se usó ${hymnLabel}`}>
+            {data.repertoires.map((r) => (
+              <li key={r.repertoire_id} className="flex flex-wrap items-center justify-between gap-2 p-2">
+                <Link className="font-medium text-blue-800 underline-offset-2 hover:underline" href={`/repertorios/detalle?id=${encodeURIComponent(r.repertoire_id)}`}>
+                  {r.event_name}
+                </Link>
+                <span className="text-slate-600">{fmtDate(r.event_date)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-    </Card>
+    </div>
   );
 }

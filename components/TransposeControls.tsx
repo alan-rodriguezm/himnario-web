@@ -31,7 +31,7 @@ export default function TransposeControls({
         Tono: <strong className="text-foreground">{tone.text}</strong>
       </span>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <Button
           type="button"
           variant="outline"

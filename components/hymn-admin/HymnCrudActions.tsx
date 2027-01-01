@@ -1,21 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { normalizeHymnBody } from "@/lib/hymnBody";
 import { UserFacingError } from "@/lib/errors";
-import { isAdmin } from "@/lib/supabase/auth";
-import { createHymn, deleteHymn, updateHymn } from "@/lib/supabase/queries";
 import type { HymnRecord } from "@/lib/types";
-import HymnUsagePanel from "@/components/hymn-admin/HymnUsagePanel";
 
-type Mode = "create" | "edit" | null;
-type Notice = { kind: "success" | "error"; text: string } | null;
+export type HymnCrudMode = "create" | "edit" | null;
+export type HymnForm = { number: string; title: string; key: string; body: string };
+export type HymnCrudNotice = { kind: "success" | "error"; text: string } | null;
 
-function suggestBody(key: string) {
+export interface HymnCrudActionsProps {
+  mode: HymnCrudMode;
+  form: HymnForm;
+  busy: boolean;
+  notice: HymnCrudNotice;
+  secondsLeft: number;
+  selectedRecord: HymnRecord | null;
+  onFormChange: (form: HymnForm) => void;
+  onOpenCreate: () => void;
+  onOpenEdit: () => void;
+  onDelete: () => void;
+  onClose: () => void;
+  onNoticeClose: () => void;
+  onSubmit: (e: React.FormEvent) => void;
+}
+
+export function suggestBody(key: string) {
   const k = key.trim() || "C";
   return `${k}
 Escribe aquí la primera estrofa
@@ -31,12 +43,12 @@ ${k}
 Escribe aquí la siguiente estrofa`;
 }
 
-function nextHymnNumber(items: HymnRecord[]) {
+export function nextHymnNumber(items: HymnRecord[]) {
   const max = items.reduce((m, h) => (Number.isFinite(h.number) && h.number > m ? h.number : m), 0);
   return max + 1;
 }
 
-function friendlyHymnError(err: unknown, number: number) {
+export function friendlyHymnError(err: unknown, number: number) {
   if (err instanceof UserFacingError) return err.message;
   const msg = err instanceof Error ? err.message : String(err);
   const lower = msg.toLowerCase();
@@ -57,7 +69,7 @@ function Toast({
   secondsLeft,
   onClose,
 }: {
-  notice: NonNullable<Notice>;
+  notice: NonNullable<HymnCrudNotice>;
   secondsLeft: number;
   onClose: () => void;
 }) {
@@ -92,183 +104,103 @@ function Toast({
 }
 
 export default function HymnCrudActions({
+  mode,
+  form,
+  busy,
+  notice,
+  secondsLeft,
   selectedRecord,
-  allRecords,
-  onMutated,
-}: {
-  selectedRecord: HymnRecord | null;
-  allRecords: HymnRecord[];
-  onMutated: (selectNumber?: number) => Promise<void> | void;
-}) {
-  const [admin, setAdmin] = useState(false);
-  const [mode, setMode] = useState<Mode>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice>(null);
-  const [secondsLeft, setSecondsLeft] = useState(3);
-  const [form, setForm] = useState({ number: "", title: "", key: "C", body: "" });
+  onFormChange,
+  onOpenCreate,
+  onOpenEdit,
+  onDelete,
+  onClose,
+  onNoticeClose,
+  onSubmit,
+}: HymnCrudActionsProps) {
+  if (mode === null) {
+    return (
+      <>
+        {notice && <Toast notice={notice} secondsLeft={secondsLeft} onClose={onNoticeClose} />}
 
-  useEffect(() => {
-    void isAdmin().then(setAdmin).catch(() => setAdmin(false));
-  }, []);
-
-  useEffect(() => {
-    if (!notice) return;
-    setSecondsLeft(3);
-    const id = window.setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          window.clearInterval(id);
-          setNotice(null);
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [notice]);
-
-  const suggested = useMemo(() => nextHymnNumber(allRecords), [allRecords]);
-  if (!admin) return null;
-
-  const show = (kind: "success" | "error", text: string) => setNotice({ kind, text });
-
-  const openCreate = () => {
-    setForm({ number: String(suggested), title: "", key: "C", body: suggestBody("C") });
-    setMode("create");
-  };
-
-  const openEdit = () => {
-    if (!selectedRecord) return;
-    setForm({
-      number: String(selectedRecord.number),
-      title: selectedRecord.title,
-      key: selectedRecord.key || "C",
-      body: normalizeHymnBody(selectedRecord.body),
-    });
-    setMode("edit");
-  };
-
-  const close = () => {
-    if (busy) return;
-    setMode(null);
-  };
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    const number = Number(form.number);
-    try {
-      const payload = { number, title: form.title, key: form.key, body: normalizeHymnBody(form.body) };
-      if (mode === "edit" && selectedRecord) {
-        await updateHymn(selectedRecord.id, payload);
-        show("success", "Himno actualizado.");
-      } else {
-        await createHymn(payload);
-        show("success", "Himno creado.");
-      }
-      setMode(null);
-      await onMutated(number);
-    } catch (err) {
-      show("error", friendlyHymnError(err, number));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    if (!selectedRecord) return;
-    if (!confirm(`¿Eliminar "${selectedRecord.number}. ${selectedRecord.title}"? Si está en repertorios, se mostrará como faltante.`)) return;
-    setBusy(true);
-    try {
-      await deleteHymn(selectedRecord.id);
-      show("success", "Himno eliminado.");
-      await onMutated();
-    } catch (err) {
-      console.error("[hymn-admin] eliminar himno:", err);
-      show("error", "No se pudo eliminar el himno. Intenta de nuevo.");
-    } finally {
-      setBusy(false);
-    }
-  };
+        <div role="group" aria-label="Acciones de administración" className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={onOpenCreate} className="gap-1.5">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Agregar
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onOpenEdit}
+            disabled={!selectedRecord}
+            className="gap-1.5"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            Editar
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onDelete}
+            disabled={!selectedRecord || busy}
+            className="gap-1.5 text-red-700 hover:bg-red-50 hover:text-red-800"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Eliminar
+          </Button>
+        </div>
+      </>
+    );
+  }
 
   return (
-    <div className="space-y-3">
-      {notice && <Toast notice={notice} secondsLeft={secondsLeft} onClose={() => setNotice(null)} />}
+    <>
+      {notice && <Toast notice={notice} secondsLeft={secondsLeft} onClose={onNoticeClose} />}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={openCreate} className="gap-1.5">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Agregar
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={openEdit}
-          disabled={!selectedRecord}
-          className="gap-1.5"
-        >
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-          Editar
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void remove()}
-          disabled={!selectedRecord || busy}
-          className="gap-1.5 text-red-700 hover:bg-red-50 hover:text-red-800"
-        >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-          Eliminar
-        </Button>
-      </div>
-
-      {mode && (
-        <Card className="p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="text-base font-semibold">{mode === "edit" ? "Editar himno" : "Nuevo himno"}</h3>
-            <Button type="button" variant="ghost" size="icon" aria-label="Cerrar" title="Cerrar" onClick={close}>
+      <Card className="p-4">
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-b pb-3">
+          <h2 id="hymn-title" className="flex-1 text-xl font-semibold sm:text-2xl">
+            {mode === "edit" ? "Editar himno" : "Nuevo himno"}
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" form="hymn-crud-form" disabled={busy}>
+              {busy ? "Guardando…" : mode === "edit" ? "Actualizar" : "Crear"}
+            </Button>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+              Cancelar
+            </Button>
+            <Button type="button" variant="ghost" size="icon" aria-label="Cerrar" title="Cerrar" onClick={onClose} disabled={busy}>
               <X className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
-          <form onSubmit={submit} className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <label className="block text-sm font-medium" htmlFor="crud_number">Número</label>
-                <input id="crud_number" type="number" min={1} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} required />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-medium" htmlFor="crud_title">Título</label>
-                <input id="crud_title" className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-              </div>
-            </div>
+        </div>
+        <form id="hymn-crud-form" onSubmit={onSubmit} className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-sm font-medium" htmlFor="crud_key">Tonalidad</label>
-              <input id="crud_key" className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} placeholder="Ej. C, G, Am" />
+              <label className="block text-sm font-medium" htmlFor="crud_number">Número</label>
+              <input id="crud_number" type="number" min={1} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.number} onChange={(e) => onFormChange({ ...form, number: e.target.value })} required />
             </div>
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-sm font-medium" htmlFor="crud_body">Letra/acordes</label>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setForm((p) => ({ ...p, body: suggestBody(p.key) }))}>Usar plantilla</Button>
-              </div>
-              <textarea id="crud_body" rows={10} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder={suggestBody("C")} />
-              <p className="mt-1 text-xs text-slate-500">Cada acorde en su propia línea, encima de la letra, sin corchetes. Marca coro con <span className="font-mono">{`{start_of_chorus}`}</span> y <span className="font-mono">{`{end_of_chorus}`}</span>.</p>
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium" htmlFor="crud_title">Título</label>
+              <input id="crud_title" className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.title} onChange={(e) => onFormChange({ ...form, title: e.target.value })} required />
             </div>
-            <div className="flex gap-2">
-              <Button type="submit" disabled={busy}>{busy ? "Guardando…" : mode === "edit" ? "Actualizar" : "Crear"}</Button>
-              <Button type="button" variant="ghost" onClick={close} disabled={busy}>Cancelar</Button>
+          </div>
+          <div>
+            <label className="block text-sm font-medium" htmlFor="crud_key">Tonalidad</label>
+            <input id="crud_key" className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" value={form.key} onChange={(e) => onFormChange({ ...form, key: e.target.value })} placeholder="Ej. C, G, Am" />
+          </div>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-sm font-medium" htmlFor="crud_body">Letra/acordes</label>
+              <Button type="button" variant="ghost" size="sm" onClick={() => onFormChange({ ...form, body: suggestBody(form.key) })}>Usar plantilla</Button>
             </div>
-          </form>
-        </Card>
-      )}
-
-      {selectedRecord && !mode && (
-        <HymnUsagePanel
-          hymnId={selectedRecord.id}
-          hymnLabel={`${selectedRecord.number}. ${selectedRecord.title}`}
-        />
-      )}
-    </div>
+            <textarea id="crud_body" rows={10} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm" value={form.body} onChange={(e) => onFormChange({ ...form, body: e.target.value })} placeholder={suggestBody("C")} />
+            <p className="mt-1 text-xs text-slate-500">Cada acorde en su propia línea, encima de la letra, sin corchetes. Marca coro con <span className="font-mono">{`{start_of_chorus}`}</span> y <span className="font-mono">{`{end_of_chorus}`}</span>.</p>
+          </div>
+        </form>
+      </Card>
+    </>
   );
 }

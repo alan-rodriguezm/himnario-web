@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,11 @@ interface HymnDisplayProps {
   onUp: () => void;
   onDown: () => void;
   onReset: () => void;
+  navigator?: ReactNode;
+  titleBadge?: ReactNode;
+  adminActions?: ReactNode;
+  usageAction?: ReactNode;
+  usageDetail?: ReactNode;
 }
 
 export default function HymnDisplay({
@@ -25,6 +31,11 @@ export default function HymnDisplay({
   onUp,
   onDown,
   onReset,
+  navigator,
+  titleBadge,
+  adminActions,
+  usageAction,
+  usageDetail,
 }: HymnDisplayProps) {
   const view = useMemo(
     () => (hymn ? transposeHymn(hymn, offset) : null),
@@ -44,23 +55,33 @@ export default function HymnDisplay({
   return (
     <article id="hymn-display" tabIndex={-1} aria-labelledby="hymn-title" className="outline-none">
       <Card className={hymn.valid ? undefined : "border-destructive"}>
-        <CardHeader className="flex flex-row flex-wrap items-baseline gap-x-3 gap-y-1 space-y-0 border-b pb-3">
-          <Badge className="min-w-10 justify-center text-sm">{hymn.number ?? "?"}</Badge>
-          <h2 id="hymn-title" className="flex-1 text-xl font-semibold sm:text-2xl">
-            {hymn.title || "(Sin título)"}
-          </h2>
+        <CardHeader className="space-y-0 border-b pb-3">
+          <header className="space-y-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Badge className="min-w-10 justify-center text-sm">{hymn.number ?? "?"}</Badge>
+              <h2 id="hymn-title" className="flex-1 text-xl font-semibold sm:text-2xl">
+                {hymn.title || "(Sin título)"}
+              </h2>
+              {titleBadge}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {navigator}
+              <TransposeControls
+                tone={tone}
+                onUp={onUp}
+                onDown={onDown}
+                onReset={onReset}
+              />
+              {adminActions}
+              {usageAction}
+            </div>
+
+            {usageDetail}
+          </header>
         </CardHeader>
 
         <CardContent className="pt-4">
-          <div className="mb-3">
-            <TransposeControls
-              tone={tone}
-              onUp={onUp}
-              onDown={onDown}
-              onReset={onReset}
-            />
-          </div>
-
           {!hymn.valid && hymn.issues.length > 0 && (
             <Alert variant="destructive" className="mb-4">
               <AlertTitle>{hymn.issues[0]}</AlertTitle>

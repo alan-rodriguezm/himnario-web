@@ -52,6 +52,7 @@ export interface Repertoire {
   event_date: string;
   created_at: string;
   updated_at: string;
+  hymns_count?: number;
 }
 
 export type ServiceLabel = "santa_cena" | "ofrenda" | "final";

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { signInWithGoogle, signOut, getUser, isAdmin } from "@/lib/supabase/auth";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 export default function AuthBar() {
@@ -19,11 +20,11 @@ export default function AuthBar() {
   }, []);
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-3 py-2">
-      <div className="text-sm text-slate-700">
+    <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2">
+      <div className="text-sm text-foreground">
         {loading ? "Verificando sesión…" : email ? (
           <span>
-            {email} {admin ? <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">admin</span> : <span className="ml-2 text-xs text-slate-500">(sin permisos de edición)</span>}
+            {email} {admin ? <Badge className="ml-2 bg-success text-success-foreground">admin</Badge> : <span className="ml-2 text-xs text-muted-foreground">(sin permisos de edición)</span>}
           </span>
         ) : (
           <span>No has iniciado sesión.</span>

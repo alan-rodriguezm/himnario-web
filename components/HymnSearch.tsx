@@ -48,7 +48,7 @@ export default function HymnSearch({
 
   return (
     <section role="region" aria-labelledby="search-heading">
-      <h2 id="search-heading" className="mb-2 text-sm font-semibold text-slate-900">
+      <h2 id="search-heading" className="mb-2 text-sm font-semibold text-foreground">
         Buscar
       </h2>
       <label htmlFor="hymn-search" className="sr-only">
@@ -69,7 +69,7 @@ export default function HymnSearch({
       />
       <span
         id="search-status"
-        className="mt-1 block text-xs text-slate-600"
+        className="mt-1 block text-xs text-muted-foreground"
         role="status"
         aria-live="polite"
       >
@@ -80,11 +80,11 @@ export default function HymnSearch({
 
       {hasQuery && (
         <ul
-          className="mt-2 max-h-64 overflow-y-auto border-t border-slate-200"
+          className="mt-2 max-h-64 overflow-y-auto border-t border-border"
           aria-label="Resultados de búsqueda"
         >
           {matches.length === 0 ? (
-            <li className="px-2 py-3 text-sm text-slate-600">
+            <li className="px-2 py-3 text-sm text-muted-foreground">
               No se encontraron resultados para &quot;{query.trim()}&quot;.
             </li>
           ) : (
@@ -100,12 +100,12 @@ export default function HymnSearch({
                       onQueryChange("");
                     }
                   }}
-                  className="flex h-auto w-full items-baseline justify-start gap-2 rounded-none border-b border-slate-100 px-2 py-2 text-left hover:bg-slate-100"
+                  className="flex h-auto w-full items-baseline justify-start gap-2 rounded-none border-b border-border px-2 py-2 text-left"
                 >
-                  <span className="min-w-8 font-mono text-xs font-bold text-blue-700">
+                  <span className="min-w-8 font-mono text-xs font-bold text-primary">
                     {hymn.number}
                   </span>
-                  <span className="flex-1 whitespace-normal text-sm text-slate-900">
+                  <span className="flex-1 whitespace-normal text-sm text-foreground">
                     {hymn.title || "(Sin título)"}
                   </span>
                 </Button>

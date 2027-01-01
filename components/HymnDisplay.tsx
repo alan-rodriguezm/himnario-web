@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 import type { Hymn } from "../lib/types";
 import { formatToneLabel, transposeHymn } from "../lib/transpose";
@@ -17,6 +19,11 @@ interface HymnDisplayProps {
   onUp: () => void;
   onDown: () => void;
   onReset: () => void;
+  navigator?: ReactNode;
+  titleBadge?: ReactNode;
+  adminActions?: ReactNode;
+  usageAction?: ReactNode;
+  usageDetail?: ReactNode;
 }
 
 export default function HymnDisplay({
@@ -25,6 +32,11 @@ export default function HymnDisplay({
   onUp,
   onDown,
   onReset,
+  navigator,
+  titleBadge,
+  adminActions,
+  usageAction,
+  usageDetail,
 }: HymnDisplayProps) {
   const view = useMemo(
     () => (hymn ? transposeHymn(hymn, offset) : null),
@@ -43,24 +55,34 @@ export default function HymnDisplay({
 
   return (
     <article id="hymn-display" tabIndex={-1} aria-labelledby="hymn-title" className="outline-none">
-      <Card className={hymn.valid ? undefined : "border-destructive"}>
-        <CardHeader className="flex flex-row flex-wrap items-baseline gap-x-3 gap-y-1 space-y-0 border-b pb-3">
-          <Badge className="min-w-10 justify-center text-sm">{hymn.number ?? "?"}</Badge>
-          <h2 id="hymn-title" className="flex-1 text-xl font-semibold sm:text-2xl">
-            {hymn.title || "(Sin título)"}
-          </h2>
+      <Card className={cn(!hymn.valid && "border-destructive")}>
+        <CardHeader className="gap-0 border-b pb-3">
+          <header className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Badge className="min-w-10 justify-center text-sm">{hymn.number ?? "?"}</Badge>
+              <h2 id="hymn-title" className="flex-1 text-xl font-semibold sm:text-2xl">
+                {hymn.title || "(Sin título)"}
+              </h2>
+              {titleBadge}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {navigator}
+              <TransposeControls
+                tone={tone}
+                onUp={onUp}
+                onDown={onDown}
+                onReset={onReset}
+              />
+              {adminActions}
+              {usageAction}
+            </div>
+
+            {usageDetail}
+          </header>
         </CardHeader>
 
         <CardContent className="pt-4">
-          <div className="mb-3">
-            <TransposeControls
-              tone={tone}
-              onUp={onUp}
-              onDown={onDown}
-              onReset={onReset}
-            />
-          </div>
-
           {!hymn.valid && hymn.issues.length > 0 && (
             <Alert variant="destructive" className="mb-4">
               <AlertTitle>{hymn.issues[0]}</AlertTitle>
@@ -91,7 +113,7 @@ export default function HymnDisplay({
                 return (
                   <p
                     key={i}
-                    className="mt-2 mb-1 border-l-4 border-blue-300 pl-2 text-xs font-bold uppercase tracking-wide text-blue-700"
+                    className="mt-2 mb-1 border-l-4 border-info-border pl-2 text-xs font-bold uppercase tracking-wide text-info-foreground"
                   >
                     Coro
                   </p>
@@ -102,7 +124,7 @@ export default function HymnDisplay({
                 return <div key={i} className="h-3" aria-hidden="true" />;
               }
 
-              const chorusClass = segment.part === "chorus" ? " bg-blue-50" : "";
+              const isChorus = segment.part === "chorus";
 
               if (segment.type === "chord") {
                 const chords = segment.chords ?? [];
@@ -111,9 +133,9 @@ export default function HymnDisplay({
                   0
                 );
                 return (
-                  <div key={i} className={"mb-0" + chorusClass}>
+                  <div key={i} className={cn("mb-0", isChorus && "bg-info")}>
                     <div
-                      className="relative whitespace-nowrap font-bold text-red-700"
+                      className="relative whitespace-nowrap font-bold text-destructive"
                       style={{ width: `${width}ch`, height: "1.45em" }}
                     >
                       {chords.length === 0
@@ -135,7 +157,7 @@ export default function HymnDisplay({
               return (
                 <div
                   key={i}
-                  className={"mb-0.5 whitespace-pre text-slate-900" + chorusClass}
+                  className={cn("mb-0.5 whitespace-pre text-foreground", isChorus && "bg-info")}
                 >
                   {segment.text.length > 0 ? segment.text : "\u00A0"}
                 </div>

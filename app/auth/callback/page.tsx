@@ -42,5 +42,5 @@ export default function AuthCallbackPage() {
     })();
   }, [router]);
 
-  return <p className="p-4 text-slate-700" role="status">{msg}</p>;
+  return <p className="p-4 text-foreground" role="status">{msg}</p>;
 }

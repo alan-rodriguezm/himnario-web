@@ -6,9 +6,11 @@ import { UserFacingError, safeErrorMessage } from "@/lib/errors";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Users } from "lucide-react";
 
 const PAGE_LIMIT = 50;
 
@@ -165,20 +167,19 @@ export default function AdminUsersPanel() {
   };
 
   return (
-    <div className="space-y-3">
-      <div>
-        <label className="block text-sm font-medium text-slate-700" htmlFor="users_filter">
+    <div className="flex flex-col gap-3">
+      <Field className="gap-1">
+        <FieldLabel htmlFor="users_filter">
           Filtrar por correo
-        </label>
+        </FieldLabel>
         <Input
           id="users_filter"
-          className="mt-1"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="Ej. maria@"
           autoComplete="off"
         />
-      </div>
+      </Field>
 
       {actionError && (
         <Alert role="alert" variant="destructive">
@@ -198,7 +199,7 @@ export default function AdminUsersPanel() {
       {loadError && (
         <Alert role="alert" variant="destructive">
           <AlertTitle>Error al cargar usuarios</AlertTitle>
-          <AlertDescription className="space-y-2">
+          <AlertDescription className="flex flex-col gap-2">
             <p>{loadError}</p>
             <Button type="button" variant="outline" size="sm" onClick={() => void load(null)}>
               Reintentar
@@ -208,28 +209,38 @@ export default function AdminUsersPanel() {
       )}
 
       {state === "loading" && users.length === 0 && (
-        <p className="text-sm text-slate-600" role="status" aria-live="polite">
+        <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
           Cargando usuarios…
         </p>
       )}
 
       {state !== "loading" && filtered.length === 0 && (
-        <Card className="p-4 text-sm text-slate-600">
-          {users.length === 0
-            ? "Sin usuarios registrados."
-            : "Sin resultados para el filtro. Ajusta el criterio sin perder la selección."}
-        </Card>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Users aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>
+              {users.length === 0 ? "Sin usuarios registrados" : "Sin resultados para el filtro"}
+            </EmptyTitle>
+            <EmptyDescription>
+              {users.length === 0
+                ? "Cuando alguien inicie sesión aparecerá en esta lista."
+                : "Ajusta el criterio de búsqueda sin perder la selección."}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )}
 
       {filtered.length > 0 && (
         <>
           {someSelected && (
             <div
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-info-border bg-info px-3 py-2"
               role="status"
               aria-live="polite"
             >
-              <p className="text-sm font-medium text-blue-900">
+              <p className="text-sm font-medium text-info-foreground">
                 {selectedVisible.length} usuario(s) seleccionado(s)
               </p>
               <div className="flex flex-wrap gap-2">
@@ -247,13 +258,13 @@ export default function AdminUsersPanel() {
             tabIndex={0}
             role="region"
             aria-label="Tabla de usuarios"
-            className="max-h-[65vh] overflow-auto rounded-md border border-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="max-h-[65vh] overflow-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <table className="w-full border-collapse text-sm">
               <caption className="sr-only">
                 Usuarios existentes con su estado de administrador
               </caption>
-              <thead className="sticky top-0 z-10 bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-600">
+              <thead className="sticky top-0 z-10 bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th scope="col" className="w-12 px-3 py-2">
                     <Checkbox
@@ -269,9 +280,9 @@ export default function AdminUsersPanel() {
                   <th scope="col" className="px-3 py-2 font-semibold">Acción</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-border bg-card">
                 {filtered.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-50">
+                  <tr key={user.id} className="hover:bg-muted/50">
                     <td className="px-3 py-2 align-middle">
                       <Checkbox
                         checked={selected.has(user.id)}
@@ -284,18 +295,18 @@ export default function AdminUsersPanel() {
                         }
                       />
                     </td>
-                    <td className="break-all px-3 py-2 font-medium text-slate-900">{user.email}</td>
-                    <td className="hidden whitespace-nowrap px-3 py-2 text-slate-500 md:table-cell">{fmt(user.createdAt)}</td>
+                    <td className="break-all px-3 py-2 font-medium text-foreground">{user.email}</td>
+                    <td className="hidden whitespace-nowrap px-3 py-2 text-muted-foreground md:table-cell">{fmt(user.createdAt)}</td>
                     <td className="px-3 py-2">
                       {user.isAdmin ? (
                         <Badge>Administrador</Badge>
                       ) : (
-                        <span className="text-xs text-slate-500">Sin privilegios</span>
+                        <span className="text-xs text-muted-foreground">Sin privilegios</span>
                       )}
                     </td>
                     <td className="px-3 py-2">
                       {user.isAdmin ? (
-                        <span aria-hidden="true" className="text-slate-400">—</span>
+                        <span aria-hidden="true" className="text-muted-foreground">—</span>
                       ) : (
                         <Button
                           type="button"
@@ -315,7 +326,7 @@ export default function AdminUsersPanel() {
             </table>
           </div>
 
-          <p className="text-xs text-slate-500" role="status" aria-live="polite">
+          <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
             {filtered.length} usuario(s) en vista{nextCursor ? "" : " (lista completa)"}
           </p>
         </>

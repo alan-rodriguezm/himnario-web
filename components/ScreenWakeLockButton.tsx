@@ -3,6 +3,7 @@
 import { Monitor, MonitorOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useScreenWakeLock } from "@/lib/useScreenWakeLock";
 
 export default function ScreenWakeLockButton() {
@@ -25,16 +26,17 @@ export default function ScreenWakeLockButton() {
       title={label}
       disabled={!supported}
       onClick={toggle}
-      className={
+      className={cn(
+        "size-9 shrink-0",
         active
-          ? "h-9 w-9 shrink-0 border-transparent bg-white text-slate-900 hover:bg-slate-200"
-          : "h-9 w-9 shrink-0 border-slate-500 bg-transparent text-slate-100 hover:bg-white/10 hover:text-white"
-      }
+          ? "border-transparent bg-header-foreground text-header hover:bg-header-foreground/80 hover:text-header"
+          : "border-header-foreground/40 bg-transparent text-header-foreground hover:bg-header-foreground/10 hover:text-header-foreground"
+      )}
     >
       {active ? (
-        <Monitor className="h-4 w-4" aria-hidden="true" />
+        <Monitor aria-hidden="true" />
       ) : (
-        <MonitorOff className="h-4 w-4" aria-hidden="true" />
+        <MonitorOff aria-hidden="true" />
       )}
     </Button>
   );

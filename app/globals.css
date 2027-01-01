@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    --background: 210 40% 98%;
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
@@ -24,6 +24,18 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 224 76% 48%;
     --radius: 0.5rem;
+    --success: 138 76% 97%;
+    --success-foreground: 142 72% 29%;
+    --success-border: 152 76% 80%;
+    --warning: 48 100% 96%;
+    --warning-foreground: 26 83% 24%;
+    --warning-border: 45 97% 77%;
+    --info: 214 100% 97%;
+    --info-foreground: 224 71% 40%;
+    --info-border: 214 95% 87%;
+    --header: 222.2 47.4% 11.2%;
+    --header-foreground: 210 40% 98%;
+    --header-border: 217.2 32.6% 17.5%;
   }
 
   .dark {

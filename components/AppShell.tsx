@@ -18,7 +18,7 @@ export default function AppShell({ sidebar, children }: AppShellProps) {
       {open ? (
         <aside
           aria-label="Barra lateral"
-          className="w-full shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white lg:sticky lg:top-4 lg:w-72"
+          className="w-full shrink-0 overflow-hidden rounded-md border border-border bg-card lg:sticky lg:top-4 lg:w-72"
         >
           <div className="lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
             {sidebar({ onCollapse: () => setOpen(false) })}
@@ -33,9 +33,9 @@ export default function AppShell({ sidebar, children }: AppShellProps) {
           aria-expanded={open}
           title="Mostrar barra lateral"
           onClick={() => setOpen(true)}
-          className="h-9 w-9 shrink-0 self-start border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+          className="size-9 shrink-0 self-start"
         >
-          <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+          <PanelLeftOpen aria-hidden="true" />
         </Button>
       )}
 

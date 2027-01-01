@@ -69,7 +69,13 @@ async function mockCatalog(page: Page): Promise<void> {
   });
 }
 
-async function mockRepertoireDetail(page: Page, updatedAt: string = REPERTOIRE.updated_at, items: any[] = []): Promise<void> {
+interface MockDetailItem {
+  hymn_id: string;
+  service_label?: string | null;
+  hymn?: unknown;
+}
+
+async function mockRepertoireDetail(page: Page, updatedAt: string = REPERTOIRE.updated_at, items: MockDetailItem[] = []): Promise<void> {
   await page.route("**/rest/v1/repertoires*", async (route) => {
     const url = new URL(route.request().url());
     // Solicitud por ID (filtro de Supabase: ?id=eq.xxx) — usada por getRepertoireWithHymns
@@ -99,7 +105,7 @@ async function mockRepertoireDetail(page: Page, updatedAt: string = REPERTOIRE.u
   });
 }
 
-async function openDetailAsAdmin(page: Page, items: any[] = []): Promise<void> {
+async function openDetailAsAdmin(page: Page, items: MockDetailItem[] = []): Promise<void> {
   await setSessionCookie(page, "admin-1", "admin@example.com");
   await mockCatalog(page);
   await mockRepertoireDetail(page, REPERTOIRE.updated_at, items);
@@ -306,7 +312,7 @@ test("otorgar privilegios de administrador a usuario existente (US4, FR-017/018/
     });
   });
 
-  await page.goto("/repertorios/usuarios/");
+  await page.goto("/usuarios/");
   await expect(page.getByRole("columnheader", { name: "Correo" })).toBeVisible({ timeout: 25_000 });
 
   // Seleccionar usuario no admin y otorgar privilegios.
@@ -332,11 +338,11 @@ test("usuario no administrador recibe 403 en rutas de administración (US4, SC-0
     await route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "Forbidden" }) });
   });
 
-  await page.goto("/repertorios/usuarios/");
+  await page.goto("/usuarios/");
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByText(/Acceso restringido|403|Forbidden/i)).toBeVisible();
 
-  await expect(page).toHaveURL(/repertorios\/usuarios/);
+  await expect(page).toHaveURL(/\/usuarios/);
 });
 
 // ---------------------------------------------------------------------------

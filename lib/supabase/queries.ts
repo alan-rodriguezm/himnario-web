@@ -88,11 +88,17 @@ export async function deleteHymn(id: string): Promise<void> {
 export async function listRepertoires(): Promise<Repertoire[]> {
   const { data, error } = await supabase()
     .from("repertoires")
-    .select("id, event_name, event_date, created_at, updated_at")
+    .select("id, event_name, event_date, created_at, updated_at, repertoire_hymns(count)")
     .order("event_date", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as Repertoire[];
+  const rows = (data ?? []) as unknown as Array<
+    Repertoire & { repertoire_hymns?: Array<{ count: number }> }
+  >;
+  return rows.map(({ repertoire_hymns, ...repertoire }) => ({
+    ...repertoire,
+    hymns_count: repertoire_hymns?.[0]?.count ?? 0,
+  }));
 }
 
 export async function getRepertoireWithHymns(id: string): Promise<RepertoireWithHymns | null> {

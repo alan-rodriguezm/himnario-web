@@ -11,6 +11,7 @@ import { getRepertoireWithHymns } from "@/lib/supabase/queries";
 import type { RepertoireWithHymns } from "@/lib/types";
 import { parseCatalog } from "@/lib/parser";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -97,7 +98,9 @@ ${current.hymn.body ?? ""}`;
             <ArrowLeft className="size-4" aria-hidden="true" />
             {rep.event_name}
           </Link>
-          <p className="text-xs text-muted-foreground">Posición {Math.min(Math.max(pos, 1), Math.max(maxPos, 1))} de {maxPos}</p>
+          <Badge variant="secondary" className="w-fit">
+            Posición {Math.min(Math.max(pos, 1), Math.max(maxPos, 1))} de {maxPos}
+          </Badge>
         </div>
       </div>
 
@@ -109,6 +112,9 @@ ${current.hymn.body ?? ""}`;
               {navigator}
             </header>
           </CardHeader>
+          <CardContent>
+            El repertorio tiene {maxPos} posición(es). Verifica el enlace o vuelve al detalle del repertorio.
+          </CardContent>
         </Card>
       ) : !current.hymn ? (
         <Card role="status">

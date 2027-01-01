@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import ServiceLabelBadge, { SERVICE_LABEL_OPTIONS } from "@/components/repertoire/ServiceLabelBadge";
@@ -366,6 +367,7 @@ export default function RepertoireForm({
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving || !isSupabaseConfigured()}>
+          {saving && <Spinner data-icon="inline-start" aria-hidden="true" />}
           {saving ? "Guardando…" : submitLabel}
         </Button>
         {onCancel && (

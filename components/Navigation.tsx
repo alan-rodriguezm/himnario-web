@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
+import { isAdmin } from "@/lib/supabase/auth";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -10,7 +12,7 @@ type NavItem = {
   label: string;
 };
 
-const NAV_ITEMS: NavItem[] = [
+const BASE_NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Himnario" },
   { href: "/repertorios", label: "Repertorios" },
 ];
@@ -22,11 +24,28 @@ function isActive(pathname: string, href: string): boolean {
 
 export default function Navigation() {
   const pathname = usePathname();
+  const [admin, setAdmin] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void isAdmin()
+      .then((ok) => {
+        if (!cancelled) setAdmin(ok);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const items: NavItem[] = admin
+    ? [...BASE_NAV_ITEMS, { href: "/usuarios", label: "Usuarios" }]
+    : BASE_NAV_ITEMS;
 
   return (
     <nav aria-label="Principal">
       <ul className="flex flex-wrap items-center gap-1 sm:gap-2">
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const active = isActive(pathname, item.href);
           return (
             <li key={item.href}>

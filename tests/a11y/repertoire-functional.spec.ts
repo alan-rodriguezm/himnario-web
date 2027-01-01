@@ -312,7 +312,7 @@ test("otorgar privilegios de administrador a usuario existente (US4, FR-017/018/
     });
   });
 
-  await page.goto("/repertorios/usuarios/");
+  await page.goto("/usuarios/");
   await expect(page.getByRole("columnheader", { name: "Correo" })).toBeVisible({ timeout: 25_000 });
 
   // Seleccionar usuario no admin y otorgar privilegios.
@@ -338,11 +338,11 @@ test("usuario no administrador recibe 403 en rutas de administración (US4, SC-0
     await route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "Forbidden" }) });
   });
 
-  await page.goto("/repertorios/usuarios/");
+  await page.goto("/usuarios/");
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByText(/Acceso restringido|403|Forbidden/i)).toBeVisible();
 
-  await expect(page).toHaveURL(/repertorios\/usuarios/);
+  await expect(page).toHaveURL(/\/usuarios/);
 });
 
 // ---------------------------------------------------------------------------

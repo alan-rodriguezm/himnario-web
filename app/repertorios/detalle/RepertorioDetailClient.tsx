@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, MessageCircle } from "lucide-react";
 import RepertoireForm from "@/components/repertoire/RepertoireForm";
 import ServiceLabelBadge from "@/components/repertoire/ServiceLabelBadge";
 import { getRepertoireWithHymns, updateRepertoire, deleteRepertoire } from "@/lib/supabase/queries";
@@ -148,6 +148,11 @@ export default function RepertorioDetailClient() {
     }
   };
 
+  const onWhatsApp = () => {
+    const text = formatRepertoireForCopy(rep);
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -162,6 +167,15 @@ export default function RepertorioDetailClient() {
             <Button variant="outline" onClick={() => void onCopy()} className="gap-1.5">
               {copied ? <Check data-icon="inline-start" aria-hidden="true" /> : <Copy data-icon="inline-start" aria-hidden="true" />}
               {copied ? "Copiado" : "Copiar"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onWhatsApp}
+              className="gap-1.5 sm:hidden"
+              aria-label="Enviar por WhatsApp"
+            >
+              <MessageCircle data-icon="inline-start" aria-hidden="true" />
+              WhatsApp
             </Button>
             {!editing && (
               <>

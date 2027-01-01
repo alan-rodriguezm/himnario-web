@@ -69,7 +69,7 @@ async function openUsuarios(page: Page): Promise<void> {
       body: JSON.stringify({ users: USERS, nextCursor: null }),
     });
   });
-  await page.goto("/repertorios/usuarios/");
+  await page.goto("/usuarios/");
   await expect(page.getByRole("columnheader", { name: "Correo" })).toBeVisible({ timeout: 25_000 });
 }
 

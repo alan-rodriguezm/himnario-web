@@ -52,11 +52,6 @@ export default function HymnDisplay({
   }
 
   const tone = formatToneLabel(hymn.key, offset);
-  const toneDisplay = !tone.isKnown
-    ? "Tono desconocido"
-    : tone.offset === 0
-      ? tone.key
-      : `${tone.key} ${tone.offset > 0 ? "+" : ""}${tone.offset}`;
 
   return (
     <article id="hymn-display" tabIndex={-1} aria-labelledby="hymn-title" className="outline-none">
@@ -67,25 +62,20 @@ export default function HymnDisplay({
               <Badge className="min-w-10 justify-center text-sm">{hymn.number ?? "?"}</Badge>
               <h2 id="hymn-title" className="flex-1 text-xl font-semibold sm:text-2xl">
                 {hymn.title || "(Sin título)"}
-                <span className="ml-1 font-normal text-muted-foreground" aria-live="polite">
-                  ({toneDisplay})
-                </span>
               </h2>
               {titleBadge}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {navigator}
-                {adminActions}
-                {usageAction}
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {navigator}
               <TransposeControls
                 tone={tone}
                 onUp={onUp}
                 onDown={onDown}
                 onReset={onReset}
               />
+              {adminActions}
+              {usageAction}
             </div>
 
             {usageDetail}

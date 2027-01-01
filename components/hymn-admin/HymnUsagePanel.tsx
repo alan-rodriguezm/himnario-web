@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import type { HymnUsageDetail } from "@/lib/types";
 
 function fmtDate(date: string) {
@@ -34,12 +33,7 @@ export default function HymnUsagePanel({
       aria-label={`Uso en repertorios de ${hymnLabel}`}
       className="mt-3 rounded-md border border-border bg-muted/50 p-3 text-sm"
     >
-      {loading && (
-        <div className="flex flex-col gap-2" role="status" aria-label="Cargando uso">
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      )}
+      {loading && <p role="status">Cargando…</p>}
 
       {!loading && error && (
         <p role="alert" className="text-destructive">{error}</p>

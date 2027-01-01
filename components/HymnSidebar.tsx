@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PanelLeftClose } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import HymnSearch from "./HymnSearch";
@@ -63,7 +62,7 @@ export default function HymnSidebar({
           <h2 id="catalog-heading" className="sr-only">
             Catálogo
           </h2>
-          <Badge variant="secondary" className="mb-2">{hymns.length} en catálogo</Badge>
+          <p className="mb-2 text-xs text-muted-foreground">{hymns.length} en catálogo</p>
           <ul
             className="max-h-72 overflow-y-auto rounded-md border border-border lg:max-h-[calc(100vh-10rem)]"
             aria-label="Lista de himnos"

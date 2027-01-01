@@ -7,7 +7,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import HymnUsageChart from "@/components/repertoire/HymnUsageChart";
 import HymnUsageSummary from "@/components/repertoire/HymnUsageSummary";
 import { isAdmin } from "@/lib/supabase/auth";
 import { getHymnUsageSummary } from "@/lib/supabase/queries";
@@ -72,12 +71,7 @@ export default function RepertorioUsoPage() {
           <Skeleton className="h-16 w-full" />
         </div>
       )}
-      {data && (
-        <div className="flex flex-col gap-4">
-          <HymnUsageChart rows={data.rows} />
-          <HymnUsageSummary summary={data} />
-        </div>
-      )}
+      {data && <HymnUsageSummary summary={data} />}
     </div>
   );
 }

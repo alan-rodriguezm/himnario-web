@@ -1,4 +1,4 @@
-import { authenticateAdminSession } from "@/lib/admin-auth";
+import { authenticateSuperAdminSession } from "@/lib/admin-auth";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { UserDirectoryEntry } from "@/lib/types";
@@ -47,7 +47,8 @@ export async function GET(request: Request): Promise<Response> {
   const rate = checkRateLimit(`admin-users-list:${getClientIp(request)}`);
   if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds);
 
-  const auth = await authenticateAdminSession();
+  // Solo superadministrador puede gestionar usuarios (FR-002/FR-005/FR-010).
+  const auth = await authenticateSuperAdminSession();
   if (auth.status === "unauthenticated") {
     console.info(JSON.stringify({ event: "admin.users.list", actorId: null, targetId: null, status: 401 }));
     return Response.json({ error: "No autenticado." }, { status: 401 });
@@ -66,9 +67,13 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const admin = createAdminClient();
-    const { data: adminRows, error: adminsError } = await admin.from("admins").select("user_id");
+    const { data: adminRows, error: adminsError } = await admin
+      .from("admins")
+      .select("user_id, is_superadmin");
     if (adminsError) throw adminsError;
-    const adminIds = new Set<string>((adminRows ?? []).map((row) => String(row.user_id)));
+    const adminMap = new Map<string, boolean>(
+      (adminRows ?? []).map((row) => [String(row.user_id), row.is_superadmin === true]),
+    );
 
     const all = await listAllUsers();
     const filtered = q ? all.filter((user) => normalize(user.email).includes(q)) : all;
@@ -77,7 +82,8 @@ export async function GET(request: Request): Promise<Response> {
       id: user.id,
       email: user.email,
       createdAt: user.created_at ?? "",
-      isAdmin: adminIds.has(user.id),
+      isAdmin: adminMap.has(user.id),
+      isSuperAdmin: adminMap.get(user.id) === true,
     }));
     const nextOffset = offset + slice.length;
     const nextCursor = nextOffset < filtered.length ? encodeCursor(nextOffset) : null;

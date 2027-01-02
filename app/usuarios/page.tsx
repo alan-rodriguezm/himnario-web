@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AdminUsersPanel from "@/components/repertoire/AdminUsersPanel";
-import { getSession, isAdmin } from "@/lib/supabase/auth";
+import { getSession, isSuperAdmin } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
@@ -22,7 +22,8 @@ export default function UsuariosPage() {
           setStatus("denied");
           return;
         }
-        setStatus((await isAdmin()) ? "allowed" : "denied");
+        // Solo superadministrador puede gestionar usuarios (FR-002/FR-004).
+        setStatus((await isSuperAdmin()) ? "allowed" : "denied");
       } catch {
         setStatus("denied");
       }
@@ -43,7 +44,7 @@ export default function UsuariosPage() {
       <Alert>
         <AlertTitle>Acceso restringido</AlertTitle>
         <AlertDescription className="flex flex-col gap-2">
-          <p>Necesitas iniciar sesión con una cuenta de administrador para gestionar usuarios.</p>
+          <p>Necesitas iniciar sesión con una cuenta de superadministrador para gestionar usuarios.</p>
           <p><Link className="text-primary underline" href="/repertorios">Volver a repertorios</Link></p>
         </AlertDescription>
       </Alert>

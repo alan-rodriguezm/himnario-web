@@ -29,6 +29,7 @@ export async function signOut() {
   return supabase.auth.signOut();
 }
 
+/** Admin de contenido: cualquier fila en public.admins (incluye superadmin). */
 export async function isAdmin(): Promise<boolean> {
   const supabase = createClient();
   const { data: userData } = await supabase.auth.getUser();
@@ -41,4 +42,19 @@ export async function isAdmin(): Promise<boolean> {
     .maybeSingle();
   if (error) return false;
   return !!data;
+}
+
+/** Superadministrador: fila en public.admins con is_superadmin = true. */
+export async function isSuperAdmin(): Promise<boolean> {
+  const supabase = createClient();
+  const { data: userData } = await supabase.auth.getUser();
+  const user = userData.user;
+  if (!user) return false;
+  const { data, error } = await supabase
+    .from("admins")
+    .select("is_superadmin")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) return false;
+  return data?.is_superadmin === true;
 }

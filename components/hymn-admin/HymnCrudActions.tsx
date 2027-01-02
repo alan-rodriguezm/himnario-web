@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { UserFacingError } from "@/lib/errors";
 import type { HymnRecord } from "@/lib/types";
@@ -117,6 +118,7 @@ export default function HymnCrudActions({
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" form="hymn-crud-form" disabled={busy}>
+            {busy && <Spinner data-icon="inline-start" aria-hidden="true" />}
             {busy ? "Guardando…" : mode === "edit" ? "Actualizar" : "Crear"}
           </Button>
           <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>

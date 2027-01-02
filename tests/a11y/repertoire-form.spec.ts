@@ -104,7 +104,7 @@ test("crear repertorio en una sola vista con fecha hoy, búsqueda y un clic", as
     const now = new Date();
     return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
   });
-  await expect(page.getByLabel("Fecha del evento")).toHaveValue(today);
+  await expect(page.getByLabel("Fecha del evento")).toHaveAttribute("data-date", today);
   await expect(page.getByRole("status", { name: /Himnos del repertorio/ })).toHaveText("Himnos del repertorio (0)");
 
   const search = page.getByLabel("Buscar himno (número o título)");

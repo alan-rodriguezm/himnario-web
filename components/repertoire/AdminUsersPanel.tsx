@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { Users } from "lucide-react";
 
 const PAGE_LIMIT = 50;
@@ -245,6 +246,7 @@ export default function AdminUsersPanel() {
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" size="sm" onClick={() => void grantSelected()} disabled={bulkBusy}>
+                  {bulkBusy && <Spinner data-icon="inline-start" aria-hidden="true" />}
                   {bulkBusy ? "Otorgando…" : `Otorgar admin (${selectedVisible.length})`}
                 </Button>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(new Set())} disabled={bulkBusy}>
@@ -316,6 +318,7 @@ export default function AdminUsersPanel() {
                           aria-label={`Otorgar admin a ${user.email}`}
                           onClick={() => void grant(user)}
                         >
+                          {grantingId === user.id && <Spinner data-icon="inline-start" aria-hidden="true" />}
                           {grantingId === user.id ? "Otorgando…" : "Otorgar admin"}
                         </Button>
                       )}

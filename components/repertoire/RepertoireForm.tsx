@@ -14,8 +14,10 @@ import { Card } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
+import EventDatePicker from "@/components/repertoire/EventDatePicker";
 import ServiceLabelBadge, { SERVICE_LABEL_OPTIONS } from "@/components/repertoire/ServiceLabelBadge";
 
 interface Props {
@@ -222,7 +224,7 @@ export default function RepertoireForm({
           </Field>
           <Field className="gap-1">
             <FieldLabel htmlFor="event_date">Fecha del evento</FieldLabel>
-            <Input id="event_date" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} required />
+            <EventDatePicker id="event_date" value={eventDate} onChange={setEventDate} />
           </Field>
         </div>
         <Field className="gap-1">
@@ -366,6 +368,7 @@ export default function RepertoireForm({
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving || !isSupabaseConfigured()}>
+          {saving && <Spinner data-icon="inline-start" aria-hidden="true" />}
           {saving ? "Guardando…" : submitLabel}
         </Button>
         {onCancel && (

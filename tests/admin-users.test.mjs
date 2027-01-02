@@ -9,6 +9,9 @@ const adminClient = fs.readFileSync(new URL("../lib/supabase/admin.ts", import.m
 const adminAuth = fs.readFileSync(new URL("../lib/admin-auth.ts", import.meta.url), "utf8");
 const rateLimit = fs.readFileSync(new URL("../lib/rate-limit.ts", import.meta.url), "utf8");
 const grantsMigration = fs.readFileSync(new URL("../supabase/migrations/010_service_role_grants.sql", import.meta.url), "utf8");
+const superadminMigration = fs.readFileSync(new URL("../supabase/migrations/011_superadmin_role.sql", import.meta.url), "utf8");
+const nav = fs.readFileSync(new URL("../components/Navigation.tsx", import.meta.url), "utf8");
+const usersPage = fs.readFileSync(new URL("../app/usuarios/page.tsx", import.meta.url), "utf8");
 
 const FORBIDDEN_FIELDS = ["user_metadata", "app_metadata", "password", "phone", "last_sign_in_at"];
 
@@ -22,23 +25,27 @@ function consoleStatements(source) {
   return source.match(/console\.\w+\([\s\S]*?\);/g) ?? [];
 }
 
-test("UserDirectoryEntry expone solo id, email, createdAt e isAdmin", () => {
+test("UserDirectoryEntry expone solo id, email, createdAt, isAdmin e isSuperAdmin", () => {
   const block = interfaceBlock(types, "UserDirectoryEntry");
   const fields = [...block.matchAll(/^\s*(\w+)\??:/gm)].map((m) => m[1]);
-  assert.deepEqual(fields.sort(), ["createdAt", "email", "id", "isAdmin"]);
+  assert.deepEqual(fields.sort(), ["createdAt", "email", "id", "isAdmin", "isSuperAdmin"]);
   for (const field of FORBIDDEN_FIELDS) {
     assert.ok(!block.includes(field), `UserDirectoryEntry no debe incluir ${field}`);
   }
 });
 
-test("rutas de administración exigen sesión y privilegios en el servidor", () => {
+test("rutas de gestión de usuarios exigen sesión y superadmin en el servidor", () => {
   for (const route of [listRoute, grantRoute]) {
-    assert.match(route, /requireAdminSession|authenticateAdminSession/);
+    assert.match(route, /authenticateSuperAdminSession/);
+    assert.doesNotMatch(route, /authenticateAdminSession\(\)/);
     assert.match(route, /checkRateLimit/);
     assert.match(route, /createAdminClient/);
   }
   assert.match(adminAuth, /from\("admins"\)/);
   assert.match(adminAuth, /auth\.getUser\(\)/);
+  assert.match(adminAuth, /is_superadmin/);
+  assert.match(adminAuth, /export async function authenticateSuperAdminSession/);
+  assert.match(adminAuth, /export async function authenticateAdminSession/);
 });
 
 test("GET /api/admin/users devuelve solo campos permitidos y pagina", () => {
@@ -48,16 +55,19 @@ test("GET /api/admin/users devuelve solo campos permitidos y pagina", () => {
   }
   assert.match(listRoute, /UserDirectoryEntry/);
   assert.match(listRoute, /isAdmin/);
+  assert.match(listRoute, /isSuperAdmin/);
   assert.match(listRoute, /nextCursor/);
   assert.match(listRoute, /limit/);
 });
 
-test("POST grant valida UUID, es idempotente y no duplica privilegios", () => {
+test("POST grant valida UUID, es idempotente y otorga solo admin de contenido (no superadmin)", () => {
   assert.match(grantRoute, /export async function POST/);
   assert.match(grantRoute, /uuid/i);
   assert.match(grantRoute, /on conflict|ignoreDuplicates|upsert/);
   assert.match(grantRoute, /alreadyAdmin/);
   assert.match(grantRoute, /isAdmin: true/);
+  assert.match(grantRoute, /isSuperAdmin: false/);
+  assert.match(grantRoute, /is_superadmin: false/);
   for (const field of FORBIDDEN_FIELDS) {
     assert.ok(!grantRoute.includes(field), `grant no debe referencia ${field}`);
   }
@@ -91,4 +101,18 @@ test("el cliente service_role es exclusivo de servidor", () => {
 test("migración 010 otorga DML a service_role y fija default privileges", () => {
   assert.match(grantsMigration, /grant all privileges on all tables in schema public to service_role/);
   assert.match(grantsMigration, /alter default privileges in schema public grant all privileges on tables to service_role/);
+});
+
+test("migración 011 agrega is_superadmin y protege al último superadmin", () => {
+  assert.match(superadminMigration, /add column if not exists is_superadmin boolean not null default false/i);
+  assert.match(superadminMigration, /ensure_at_least_one_superadmin/);
+  assert.match(superadminMigration, /último superadministrador/);
+});
+
+test("UI de usuarios/nav restringida a superadmin (no a cualquier admin)", () => {
+  assert.match(nav, /isSuperAdmin/);
+  assert.doesNotMatch(nav, /isAdmin\b/);
+  assert.match(usersPage, /isSuperAdmin/);
+  assert.doesNotMatch(usersPage, /isAdmin\b/);
+  assert.match(usersPage, /superadministrador/);
 });

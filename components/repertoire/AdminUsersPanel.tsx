@@ -26,6 +26,12 @@ function normalize(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
+function roleLabel(user: UserDirectoryEntry): string {
+  if (user.isSuperAdmin) return "Superadministrador";
+  if (user.isAdmin) return "Admin de contenido";
+  return "Sin privilegios";
+}
+
 export default function AdminUsersPanel() {
   const [users, setUsers] = useState<UserDirectoryEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -113,11 +119,14 @@ export default function AdminUsersPanel() {
 
   const markAdmin = (ids: Iterable<string>) => {
     const idSet = new Set(ids);
-    setUsers((prev) => prev.map((entry) => (idSet.has(entry.id) ? { ...entry, isAdmin: true } : entry)));
+    setUsers((prev) =>
+      prev.map((entry) => (idSet.has(entry.id) ? { ...entry, isAdmin: true, isSuperAdmin: false } : entry)),
+    );
   };
 
   const grant = async (user: UserDirectoryEntry) => {
-    if (!confirm(`¿Otorgar privilegios de administrador a ${user.email}?`)) return;
+    // Otorga SOLO admin de contenido (nunca superadmin) — FR-013.
+    if (!confirm(`¿Otorgar privilegios de administrador de contenido a ${user.email}?`)) return;
     setGrantingId(user.id);
     setActionError(null);
     setActionNotice(null);
@@ -129,7 +138,7 @@ export default function AdminUsersPanel() {
         next.delete(user.id);
         return next;
       });
-      setActionNotice(`Se otorgaron privilegios de administrador a ${user.email}.`);
+      setActionNotice(`Se otorgaron privilegios de administrador de contenido a ${user.email}.`);
     } catch (err) {
       console.error("[admin-users] otorgar privilegio:", err);
       setActionError(safeErrorMessage(err, "No se pudo otorgar el privilegio. Intenta de nuevo."));
@@ -141,7 +150,7 @@ export default function AdminUsersPanel() {
   const grantSelected = async () => {
     const targets = filtered.filter((user) => selected.has(user.id) && !user.isAdmin);
     if (targets.length === 0) return;
-    if (!confirm(`¿Otorgar privilegios de administrador a ${targets.length} usuario(s)?`)) return;
+    if (!confirm(`¿Otorgar privilegios de administrador de contenido a ${targets.length} usuario(s)?`)) return;
     setBulkBusy(true);
     setActionError(null);
     setActionNotice(null);
@@ -158,7 +167,7 @@ export default function AdminUsersPanel() {
           : failedUsers.length <= 3
             ? ` Error en: ${failedUsers.map((u) => u.email).join(", ")}.`
             : ` Error en ${failedUsers.length} usuarios (siguen seleccionados para reintentar).`;
-      setActionNotice(`Privilegios otorgados a ${okUsers.length} usuario(s).${failedText}`);
+      setActionNotice(`Privilegios de administrador de contenido otorgados a ${okUsers.length} usuario(s).${failedText}`);
     } catch (err) {
       console.error("[admin-users] otorgar masivo:", err);
       setActionError(safeErrorMessage(err, "No se pudo otorgar los privilegios. Intenta de nuevo."));
@@ -247,7 +256,7 @@ export default function AdminUsersPanel() {
               <div className="flex flex-wrap gap-2">
                 <Button type="button" size="sm" onClick={() => void grantSelected()} disabled={bulkBusy}>
                   {bulkBusy && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                  {bulkBusy ? "Otorgando…" : `Otorgar admin (${selectedVisible.length})`}
+                  {bulkBusy ? "Otorgando…" : `Otorgar admin de contenido (${selectedVisible.length})`}
                 </Button>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(new Set())} disabled={bulkBusy}>
                   Limpiar selección
@@ -292,7 +301,7 @@ export default function AdminUsersPanel() {
                         disabled={user.isAdmin || bulkBusy}
                         aria-label={
                           user.isAdmin
-                            ? `${user.email} ya es administrador; no se puede seleccionar`
+                            ? `${user.email} ya es ${roleLabel(user).toLowerCase()}; no se puede seleccionar`
                             : `Seleccionar ${user.email}`
                         }
                       />
@@ -300,8 +309,10 @@ export default function AdminUsersPanel() {
                     <td className="break-all px-3 py-2 font-medium text-foreground">{user.email}</td>
                     <td className="hidden whitespace-nowrap px-3 py-2 text-muted-foreground md:table-cell">{fmt(user.createdAt)}</td>
                     <td className="px-3 py-2">
-                      {user.isAdmin ? (
-                        <Badge>Administrador</Badge>
+                      {user.isSuperAdmin ? (
+                        <Badge>Superadministrador</Badge>
+                      ) : user.isAdmin ? (
+                        <Badge variant="secondary">Admin de contenido</Badge>
                       ) : (
                         <span className="text-xs text-muted-foreground">Sin privilegios</span>
                       )}
@@ -315,7 +326,7 @@ export default function AdminUsersPanel() {
                           variant="secondary"
                           size="sm"
                           disabled={grantingId === user.id || bulkBusy}
-                          aria-label={`Otorgar admin a ${user.email}`}
+                          aria-label={`Otorgar admin de contenido a ${user.email}`}
                           onClick={() => void grant(user)}
                         >
                           {grantingId === user.id && <Spinner data-icon="inline-start" aria-hidden="true" />}

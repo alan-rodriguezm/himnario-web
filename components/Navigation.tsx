@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { isAdmin } from "@/lib/supabase/auth";
+import { isSuperAdmin } from "@/lib/supabase/auth";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -24,13 +24,13 @@ function isActive(pathname: string, href: string): boolean {
 
 export default function Navigation() {
   const pathname = usePathname();
-  const [admin, setAdmin] = useState(false);
+  const [superAdmin, setSuperAdmin] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    void isAdmin()
+    void isSuperAdmin()
       .then((ok) => {
-        if (!cancelled) setAdmin(ok);
+        if (!cancelled) setSuperAdmin(ok);
       })
       .catch(() => {});
     return () => {
@@ -38,7 +38,8 @@ export default function Navigation() {
     };
   }, []);
 
-  const items: NavItem[] = admin
+  // "Usuarios" es exclusivo de superadministrador (FR-002/FR-003).
+  const items: NavItem[] = superAdmin
     ? [...BASE_NAV_ITEMS, { href: "/usuarios", label: "Usuarios" }]
     : BASE_NAV_ITEMS;
 

@@ -121,5 +121,8 @@ export interface UserDirectoryEntry {
   id: string;
   email: string;
   createdAt: string;
+  /** Tiene privilegio de administración de contenido (cualquier fila en admins). */
   isAdmin: boolean;
+  /** Tiene privilegio de superadministrador (gestión de usuarios). */
+  isSuperAdmin: boolean;
 }
